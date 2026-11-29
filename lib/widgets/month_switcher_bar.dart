@@ -11,6 +11,7 @@ class MonthSwitcherBar extends StatelessWidget {
     required this.onPrevious,
     required this.onNext,
     this.onTapMonth,
+    this.onToday,
   });
 
   final String monthKey;
@@ -18,6 +19,7 @@ class MonthSwitcherBar extends StatelessWidget {
   final VoidCallback onPrevious;
   final VoidCallback onNext;
   final VoidCallback? onTapMonth;
+  final VoidCallback? onToday;
 
   @override
   Widget build(BuildContext context) {
@@ -91,6 +93,12 @@ class MonthSwitcherBar extends StatelessWidget {
               onPressed: onNext,
               icon: const Icon(Icons.chevron_right),
             ),
+            if (onToday != null)
+              TextButton(
+                key: const Key('month_today_button'),
+                onPressed: onToday,
+                child: const Text('Today'),
+              ),
           ],
         ),
       ),
