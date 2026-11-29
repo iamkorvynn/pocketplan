@@ -158,4 +158,33 @@ abstract final class MonthDateUtils {
     }
     return today.difference(range.start).inDays + 1;
   }
+
+  /// Returns the total number of days in [monthKey]'s cycle.
+  static int totalDaysInCycle(
+    String monthKey, {
+    int monthStartDay = 1,
+  }) {
+    final ({DateTime start, DateTime end}) range = cycleRangeForMonth(
+      monthKey,
+      monthStartDay: monthStartDay,
+    );
+    return range.end.difference(range.start).inDays + 1;
+  }
+
+  /// Returns `true` if [monthKey] is the active cycle for [now].
+  static bool isCurrentCycle(
+    String monthKey, {
+    int monthStartDay = 1,
+    DateTime? now,
+  }) {
+    final String activeKey = monthKeyForDate(
+      now ?? DateTime.now(),
+      monthStartDay: monthStartDay,
+    );
+    return monthKey == activeKey;
+  }
+
+  /// Returns `true` if [a] and [b] fall on the same local calendar day.
+  static bool isSameCalendarDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
 }
