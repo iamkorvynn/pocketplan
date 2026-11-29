@@ -46,6 +46,13 @@ abstract final class MoneyUtils {
     return whole * 100 + frac;
   }
 
+  /// Parses [raw] into integer cents, returning `0` when invalid or blank.
+  static int parseOrZero(String raw) => tryParseCents(raw) ?? 0;
+
+  /// Formats a signed difference [cents] with `+` for positive values.
+  static String formatSignedDelta(int cents, {String symbol = '₹'}) =>
+      formatCents(cents, symbol: symbol, showSign: true);
+
   /// Formats [cents] using `intl` grouping and two decimal places.
   static String formatCents(
     int cents, {
