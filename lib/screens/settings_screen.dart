@@ -81,34 +81,38 @@ class SettingsScreen extends StatelessWidget {
         builder: (BuildContext innerContext, StateSetter setState) =>
             AlertDialog(
               title: const Text('Month Start Day'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Text(
-                    selectedDay == 1
-                        ? '1st of every calendar month (default)'
-                        : 'Starts on day $selectedDay of each month',
-                    style: Theme.of(innerContext).textTheme.bodyMedium,
+              content: SizedBox(
+                width: double.maxFinite,
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Text(
+                        selectedDay == 1
+                            ? '1st of every calendar month (default)'
+                            : 'Starts on day $selectedDay of each month',
+                        style: Theme.of(innerContext).textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: List<Widget>.generate(28, (int i) {
+                          final int day = i + 1;
+                          return ChoiceChip(
+                            key: Key('month_start_day_chip_$day'),
+                            label: Text('$day'),
+                            selected: selectedDay == day,
+                            onSelected: (_) {
+                              setState(() => selectedDay = day);
+                            },
+                          );
+                        }),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<int>(
-                    key: const Key('month_start_day_dropdown'),
-                    initialValue: selectedDay,
-                    items: List<DropdownMenuItem<int>>.generate(28, (int i) {
-                      final int day = i + 1;
-                      return DropdownMenuItem<int>(
-                        value: day,
-                        child: Text(day == 1 ? '1 (Calendar month)' : '$day'),
-                      );
-                    }),
-                    onChanged: (int? value) {
-                      if (value != null) {
-                        setState(() => selectedDay = value);
-                      }
-                    },
-                  ),
-                ],
+                ),
               ),
               actions: <Widget>[
                 TextButton(
