@@ -8,15 +8,14 @@ import '../models/default_categories.dart';
 class DatabaseHelper {
   DatabaseHelper({
     DatabaseFactory? factory,
-    String? overridePath,
-  }) : _factory = factory ?? databaseFactory,
-       _overridePath = overridePath;
+    this.overridePath,
+  }) : _factory = factory ?? databaseFactory;
 
   static const String databaseName = 'pocketplan.db';
   static const int databaseVersion = 1;
 
   final DatabaseFactory _factory;
-  final String? _overridePath;
+  final String? overridePath;
   Database? _database;
 
   /// Returns the open [Database] instance, initializing it if needed.
@@ -26,7 +25,7 @@ class DatabaseHelper {
       return existing;
     }
     final String path =
-        _overridePath ?? p.join(await getDatabasesPath(), databaseName);
+        overridePath ?? p.join(await getDatabasesPath(), databaseName);
     _database = await _factory.openDatabase(
       path,
       options: OpenDatabaseOptions(
