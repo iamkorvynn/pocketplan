@@ -117,4 +117,45 @@ abstract final class MonthDateUtils {
 
   /// Formats a [DateTime] as `"Sun, 29 Nov"`.
   static String formatShortDay(DateTime date) => _shortDayFormat.format(date);
+
+  /// Formats the inclusive cycle range for [monthKey] (e.g., `"5 Nov – 4 Dec"`).
+  static String formatCycleRange(
+    String monthKey, {
+    int monthStartDay = 1,
+  }) {
+    final ({DateTime start, DateTime end}) range = cycleRangeForMonth(
+      monthKey,
+      monthStartDay: monthStartDay,
+    );
+    final DateFormat compact = DateFormat('d MMM');
+    return '${compact.format(range.start)} – ${compact.format(range.end)}';
+  }
+
+  /// Returns the number of elapsed days in [monthKey]'s cycle relative to [now].
+  ///
+  /// Returns `0` for future cycles, full cycle length for past cycles, and
+  /// `1..totalDays` for the active cycle.
+  static int elapsedDaysInCycle(
+    String monthKey, {
+    int monthStartDay = 1,
+    DateTime? now,
+  }) {
+    final DateTime reference = now ?? DateTime.now();
+    final DateTime today = DateTime(
+      reference.year,
+      reference.month,
+      reference.day,
+    );
+    final ({DateTime start, DateTime end}) range = cycleRangeForMonth(
+      monthKey,
+      monthStartDay: monthStartDay,
+    );
+    if (today.isBefore(range.start)) {
+      return 0;
+    }
+    if (today.isAfter(range.end)) {
+      return range.end.difference(range.start).inDays + 1;
+    }
+    return today.difference(range.start).inDays + 1;
+  }
 }
