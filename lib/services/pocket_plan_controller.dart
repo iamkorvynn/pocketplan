@@ -115,8 +115,7 @@ class PocketPlanController extends ChangeNotifier {
     if (monthKey == _selectedMonthKey) {
       return;
     }
-    _selectedMonthKey = monthKey;
-    await _refreshAll();
+    await _refreshAll(monthKey: monthKey);
     notifyListeners();
   }
 
@@ -342,18 +341,19 @@ class PocketPlanController extends ChangeNotifier {
   /// Closes the underlying SQLite connection.
   Future<void> disposeDatabase() => _dbHelper.close();
 
-  Future<void> _refreshAll() async {
+  Future<void> _refreshAll({String? monthKey}) async {
+    final String targetMonthKey = monthKey ?? _selectedMonthKey;
     final List<BudgetCategory> loadedCategories =
         await _categoryService.getCategories();
     final List<BudgetTransaction> cycleTransactions =
         await _transactionService.getTransactionsForCycle(
-          _selectedMonthKey,
+          targetMonthKey,
           monthStartDay: _settings.monthStartDay,
         );
     final List<CategoryBudget> cycleBudgets =
-        await _budgetService.getBudgetsForMonth(_selectedMonthKey);
+        await _budgetService.getBudgetsForMonth(targetMonthKey);
     final MonthIncome? cycleIncome =
-        await _budgetService.getMonthIncome(_selectedMonthKey);
+        await _budgetService.getMonthIncome(targetMonthKey);
 
     final List<BudgetTransaction> allTransactions =
         await _transactionService.getAllTransactions();
@@ -362,13 +362,14 @@ class PocketPlanController extends ChangeNotifier {
     final List<CategoryBudget> allBudgets =
         await _budgetService.getAllBudgets();
 
+    _selectedMonthKey = targetMonthKey;
     _categories = loadedCategories;
     _monthTransactions = cycleTransactions;
     _monthBudgets = cycleBudgets;
     _monthIncome = cycleIncome;
 
     _monthSummary = BudgetCalculator.buildMonthSummary(
-      monthKey: _selectedMonthKey,
+      monthKey: targetMonthKey,
       categories: loadedCategories,
       transactions: cycleTransactions,
       budgets: cycleBudgets,
@@ -376,7 +377,7 @@ class PocketPlanController extends ChangeNotifier {
     );
 
     _statsOverview = BudgetCalculator.buildStatsOverview(
-      selectedMonthKey: _selectedMonthKey,
+      selectedMonthKey: targetMonthKey,
       categories: loadedCategories,
       allTransactions: allTransactions,
       allMonthIncomes: allMonthIncomes,
