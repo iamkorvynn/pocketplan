@@ -275,8 +275,8 @@ class PocketPlanController extends ChangeNotifier {
   Future<void> updateMonthStartDay(int day) async {
     final AppSettings next = _settings.copyWith(monthStartDay: day.clamp(1, 28));
     await _settingsService.saveSettings(next);
+    await _refreshAll(monthStartDayOverride: next.monthStartDay);
     _settings = next;
-    await _refreshAll();
     notifyListeners();
   }
 
@@ -346,14 +346,18 @@ class PocketPlanController extends ChangeNotifier {
   /// Closes the underlying SQLite connection.
   Future<void> disposeDatabase() => _dbHelper.close();
 
-  Future<void> _refreshAll({String? monthKey}) async {
+  Future<void> _refreshAll({
+    String? monthKey,
+    int? monthStartDayOverride,
+  }) async {
     final String targetMonthKey = monthKey ?? _selectedMonthKey;
+    final int targetStartDay = monthStartDayOverride ?? _settings.monthStartDay;
     final List<BudgetCategory> loadedCategories =
         await _categoryService.getCategories();
     final List<BudgetTransaction> cycleTransactions =
         await _transactionService.getTransactionsForCycle(
           targetMonthKey,
-          monthStartDay: _settings.monthStartDay,
+          monthStartDay: targetStartDay,
         );
     final List<CategoryBudget> cycleBudgets =
         await _budgetService.getBudgetsForMonth(targetMonthKey);
@@ -387,7 +391,7 @@ class PocketPlanController extends ChangeNotifier {
       allTransactions: allTransactions,
       allMonthIncomes: allMonthIncomes,
       allBudgets: allBudgets,
-      monthStartDay: _settings.monthStartDay,
+      monthStartDay: targetStartDay,
       now: _nowProvider(),
     );
   }
