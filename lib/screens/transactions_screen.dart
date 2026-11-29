@@ -269,22 +269,57 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                   },
                 )
               else
-                ...filtered.map(
-                  (BudgetTransaction tx) => Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: TransactionTile(
-                      transaction: tx,
-                      category: widget.controller.categoryById(tx.categoryId),
-                      currencySymbol: currency,
-                      onTap: () => _openForm(existing: tx),
-                      onDelete: () => _confirmDelete(tx),
-                    ),
-                  ),
+                ..._buildGroupedTransactionWidgets(
+                  filtered: filtered,
+                  currency: currency,
+                  theme: theme,
+                  colors: colors,
                 ),
             ],
           ),
         );
       },
     );
+  }
+
+  List<Widget> _buildGroupedTransactionWidgets({
+    required List<BudgetTransaction> filtered,
+    required String currency,
+    required ThemeData theme,
+    required ColorScheme colors,
+  }) {
+    final List<Widget> items = <Widget>[];
+    String? currentDateKey;
+    for (final BudgetTransaction tx in filtered) {
+      final String dateKey = MonthDateUtils.toIsoDate(tx.date);
+      if (dateKey != currentDateKey) {
+        currentDateKey = dateKey;
+        items.add(
+          Padding(
+            padding: const EdgeInsets.only(top: 6, bottom: 6),
+            child: Text(
+              MonthDateUtils.formatShortDay(tx.date),
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ),
+        );
+      }
+      items.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: TransactionTile(
+            transaction: tx,
+            category: widget.controller.categoryById(tx.categoryId),
+            currencySymbol: currency,
+            onTap: () => _openForm(existing: tx),
+            onDelete: () => _confirmDelete(tx),
+          ),
+        ),
+      );
+    }
+    return items;
   }
 }
