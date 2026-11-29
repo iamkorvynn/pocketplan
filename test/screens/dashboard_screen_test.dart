@@ -63,5 +63,83 @@ void main() {
         findsNothing,
       );
     });
+
+    testWidgets('shows 80% warning and 100% over-budget alert banners and navigates months', (
+      WidgetTester tester,
+    ) async {
+      final env = await createWidgetTestController(tester);
+      final PocketPlanController c = env.controller;
+      final int foodId = c.categories.firstWhere((e) => e.name == 'Food').id!;
+      final int transportId =
+          c.categories.firstWhere((e) => e.name == 'Transport').id!;
+
+      await tester.runAsync(() async {
+        await c.saveMonthSetup(
+          baseIncomeCents: 200000,
+          categoryLimits: <int, int?>{
+            foodId: 10000,
+            transportId: 10000,
+          },
+        );
+        await c.addTransaction(
+          BudgetTransaction(
+            type: TransactionType.expense,
+            amountCents: 8500,
+            categoryId: foodId,
+            date: DateTime(2026, 11, 10),
+            createdAtMs: 1,
+          ),
+        );
+        await c.addTransaction(
+          BudgetTransaction(
+            type: TransactionType.expense,
+            amountCents: 12000,
+            categoryId: transportId,
+            date: DateTime(2026, 11, 11),
+            createdAtMs: 2,
+          ),
+        );
+      });
+
+      await tester.pumpWidget(
+        wrapWithTestApp(DashboardScreen(controller: c)),
+      );
+      await tester.pump();
+
+      expect(
+        find.byKey(const Key('warning_spending_alert_banner')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('critical_spending_alert_banner')),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const Key('month_prev_button')));
+      await pumpRealAsync(
+        tester,
+        until: () => c.selectedMonthKey == '2026-10',
+      );
+      expect(find.text('October 2026'), findsOneWidget);
+      expect(find.text('No monthly budget set yet'), findsOneWidget);
+    });
+
+    testWidgets('opens Quick Add transaction form from dashboard FAB', (
+      WidgetTester tester,
+    ) async {
+      final env = await createWidgetTestController(tester);
+      final PocketPlanController c = env.controller;
+
+      await tester.pumpWidget(
+        wrapWithTestApp(DashboardScreen(controller: c)),
+      );
+      await tester.pump();
+
+      await tester.tap(find.byKey(const Key('dashboard_quick_add_fab')));
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.text('Add Transaction'), findsOneWidget);
+    });
   });
 }
