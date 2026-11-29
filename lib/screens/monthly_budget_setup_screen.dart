@@ -209,11 +209,33 @@ class _MonthlyBudgetSetupScreenState extends State<MonthlyBudgetSetupScreen> {
                 ),
               ),
               const SizedBox(height: 20),
-              Text(
-                'Category Budget Limits',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+              Builder(
+                builder: (BuildContext innerContext) {
+                  int allocatedCents = 0;
+                  for (final TextEditingController ctrl
+                      in _limitControllers.values) {
+                    allocatedCents += MoneyUtils.parseOrZero(ctrl.text);
+                  }
+                  return Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: <Widget>[
+                      Text(
+                        'Category Budget Limits',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        'Total: ${MoneyUtils.formatCents(allocatedCents, symbol: currency)}',
+                        key: const Key('budget_allocated_total'),
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 4),
               Text(
@@ -247,10 +269,21 @@ class _MonthlyBudgetSetupScreenState extends State<MonthlyBudgetSetupScreen> {
                           keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
+                          onChanged: (_) => setState(() {}),
                           decoration: InputDecoration(
                             labelText: category.name,
                             prefixText: '$currency ',
                             hintText: 'Unlimited',
+                            suffixIcon: ctrl.text.isEmpty
+                                ? null
+                                : IconButton(
+                                    key: Key('clear_budget_limit_$id'),
+                                    tooltip: 'Set unlimited',
+                                    onPressed: () {
+                                      setState(() => ctrl.clear());
+                                    },
+                                    icon: const Icon(Icons.close, size: 18),
+                                  ),
                           ),
                           validator: Validators.nonNegativeOptionalAmount,
                         ),
