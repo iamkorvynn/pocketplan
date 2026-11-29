@@ -95,4 +95,68 @@ void main() {
       );
     });
   });
+
+  group('TransactionService cycle and category queries', () {
+    late DatabaseHelper helper;
+    late TransactionService service;
+
+    setUp(() {
+      helper = DatabaseHelper(
+        factory: databaseFactoryFfi,
+        overridePath: inMemoryDatabasePath,
+      );
+      service = TransactionService(helper);
+    });
+
+    tearDown(() async {
+      await helper.close();
+    });
+
+    test('scopes transactions by calendar month and custom monthStartDay', () async {
+      await service.addTransaction(
+        BudgetTransaction(
+          type: TransactionType.expense,
+          amountCents: 1000,
+          categoryId: 1,
+          date: DateTime(2026, 11, 4),
+          createdAtMs: 1,
+        ),
+      );
+      await service.addTransaction(
+        BudgetTransaction(
+          type: TransactionType.expense,
+          amountCents: 2000,
+          categoryId: 1,
+          date: DateTime(2026, 11, 5),
+          createdAtMs: 2,
+        ),
+      );
+      await service.addTransaction(
+        BudgetTransaction(
+          type: TransactionType.expense,
+          amountCents: 3000,
+          categoryId: 2,
+          date: DateTime(2026, 12, 4),
+          createdAtMs: 3,
+        ),
+      );
+
+      final List<BudgetTransaction> calendarNov = await service
+          .getTransactionsForCycle('2026-11');
+      expect(calendarNov.length, 2);
+
+      final List<BudgetTransaction> customNov = await service
+          .getTransactionsForCycle('2026-11', monthStartDay: 5);
+      expect(customNov.length, 2);
+      expect(
+        customNov.map((BudgetTransaction t) => t.amountCents).toList(),
+        <int>[3000, 2000],
+      );
+
+      final List<BudgetTransaction> foodOnly = await service
+          .getTransactionsForCategoryInCycle(1, '2026-11', monthStartDay: 5);
+      expect(foodOnly.length, 1);
+      expect(foodOnly.first.amountCents, 2000);
+    });
+  });
 }
