@@ -33,7 +33,7 @@ class AppSettings {
   static const List<({String symbol, String name})> currencyPresets =
       <({String symbol, String name})>[
     (symbol: '₹', name: 'Indian Rupee (₹)'),
-    (symbol: r'$', name: 'US Dollar ($)'),
+    (symbol: r'$', name: r'US Dollar ($)'),
     (symbol: '€', name: 'Euro (€)'),
     (symbol: '£', name: 'British Pound (£)'),
     (symbol: '¥', name: 'Japanese Yen (¥)'),
