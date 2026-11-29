@@ -111,4 +111,59 @@ void main() {
       expect(otherTxs.first.amountCents, 3200);
     });
   });
+
+  group('PocketPlanController months, budgets, and alerts', () {
+    test('isolates income, limits, and alerts per month across navigation', () async {
+      final env = await createTestController();
+      addTearDown(env.controller.disposeDatabase);
+      final PocketPlanController c = env.controller;
+      final int foodId = c.categories.firstWhere((e) => e.name == 'Food').id!;
+      final int transportId =
+          c.categories.firstWhere((e) => e.name == 'Transport').id!;
+
+      await c.saveMonthSetup(
+        baseIncomeCents: 300000,
+        categoryLimits: <int, int?>{
+          foodId: 10000,
+          transportId: 10000,
+        },
+      );
+      await c.addTransaction(
+        BudgetTransaction(
+          type: TransactionType.expense,
+          amountCents: 8500,
+          categoryId: foodId,
+          date: DateTime(2026, 11, 15),
+          createdAtMs: 1,
+        ),
+      );
+      await c.addTransaction(
+        BudgetTransaction(
+          type: TransactionType.expense,
+          amountCents: 11000,
+          categoryId: transportId,
+          date: DateTime(2026, 11, 16),
+          createdAtMs: 2,
+        ),
+      );
+
+      expect(c.monthSummary.warningAlerts.length, 1);
+      expect(c.monthSummary.criticalAlerts.length, 1);
+
+      await c.goToNextMonth();
+      expect(c.selectedMonthKey, '2026-12');
+      expect(c.monthSummary.totalIncomeCents, 0);
+      expect(c.monthSummary.totalSpentCents, 0);
+      expect(c.monthSummary.alerts, isEmpty);
+
+      final bool copied = await c.copyBudgetsFromPreviousMonth();
+      expect(copied, isTrue);
+      expect(c.monthSummary.baseIncomeCents, 300000);
+      expect(c.monthSummary.totalBudgetLimitCents, 20000);
+
+      await c.goToPreviousMonth();
+      expect(c.selectedMonthKey, '2026-11');
+      expect(c.monthSummary.totalSpentCents, 19500);
+    });
+  });
 }
