@@ -60,10 +60,27 @@ Future<({
   return (controller: controller, scheduler: scheduler, dbHelper: dbHelper);
 }
 
+/// Creates and disposes a [PocketPlanController] safely inside `testWidgets`'
+/// `tester.runAsync` so `sqflite_common_ffi` isolate I/O never deadlocks `FakeAsync`.
+Future<({
+  PocketPlanController controller,
+  FakeReminderScheduler scheduler,
+  DatabaseHelper dbHelper,
+})> createWidgetTestController(
+  WidgetTester tester, {
+  DateTime? now,
+}) async {
+  final env = await tester.runAsync(() => createTestController(now: now));
+  addTearDown(() async {
+    await tester.runAsync(() => env!.controller.disposeDatabase());
+  });
+  return env!;
+}
+
 /// Pumps frames while letting real async SQLite FFI microtasks advance.
 Future<void> pumpRealAsync(
   WidgetTester tester, {
-  int cycles = 5,
+  int cycles = 6,
 }) async {
   for (int i = 0; i < cycles; i++) {
     await tester.runAsync(
