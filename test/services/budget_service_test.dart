@@ -75,5 +75,29 @@ void main() {
       expect(budgets.single.categoryId, 1);
       expect(budgets.single.limitCents, 45000);
     });
+
+    test('copyFromPreviousMonth copies income and limits only when previous data exists', () async {
+      final bool emptyCopy = await service.copyFromPreviousMonth('2026-11');
+      expect(emptyCopy, isFalse);
+
+      await service.saveMonthSetup(
+        monthKey: '2026-10',
+        baseIncomeCents: 350000,
+        categoryLimits: <int, int?>{
+          1: 50000,
+          3: 90000,
+        },
+      );
+
+      final bool copied = await service.copyFromPreviousMonth('2026-11');
+      expect(copied, isTrue);
+
+      final MonthIncome? novIncome = await service.getMonthIncome('2026-11');
+      expect(novIncome?.baseIncomeCents, 350000);
+      final List<CategoryBudget> novBudgets = await service.getBudgetsForMonth(
+        '2026-11',
+      );
+      expect(novBudgets.length, 2);
+    });
   });
 }
