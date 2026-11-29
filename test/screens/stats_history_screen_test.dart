@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pocketplan/models/budget_transaction.dart';
+import 'package:pocketplan/models/payment_method.dart';
 import 'package:pocketplan/models/transaction_type.dart';
 import 'package:pocketplan/screens/stats_history_screen.dart';
 import 'package:pocketplan/services/pocket_plan_controller.dart';
@@ -103,6 +104,49 @@ void main() {
         until: () => jumpedToMonth == '2026-10',
       );
       expect(jumpedToMonth, '2026-10');
+    });
+
+    testWidgets('shows Spending by Payment Method chips when expenses have methods', (
+      WidgetTester tester,
+    ) async {
+      final env = await createWidgetTestController(tester);
+      final PocketPlanController c = env.controller;
+      final int foodId = c.categories.firstWhere((e) => e.name == 'Food').id!;
+
+      await tester.runAsync(() async {
+        await c.addTransaction(
+          BudgetTransaction(
+            type: TransactionType.expense,
+            amountCents: 1500,
+            categoryId: foodId,
+            date: DateTime(2026, 11, 5),
+            paymentMethod: PaymentMethod.upi,
+            createdAtMs: 1,
+          ),
+        );
+        await c.addTransaction(
+          BudgetTransaction(
+            type: TransactionType.expense,
+            amountCents: 4500,
+            categoryId: foodId,
+            date: DateTime(2026, 11, 6),
+            paymentMethod: PaymentMethod.card,
+            createdAtMs: 2,
+          ),
+        );
+      });
+
+      await tester.pumpWidget(
+        wrapWithTestApp(StatsHistoryScreen(controller: c)),
+      );
+      await tester.pump();
+
+      await tester.drag(find.byType(ListView), const Offset(0, -300));
+      await tester.pump();
+
+      expect(find.text('Spending by Payment Method'), findsOneWidget);
+      expect(find.text('Card: ₹45.00'), findsOneWidget);
+      expect(find.text('UPI: ₹15.00'), findsOneWidget);
     });
   });
 }
