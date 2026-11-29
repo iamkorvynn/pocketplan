@@ -77,6 +77,9 @@ class StatsHistoryScreen extends StatelessWidget {
                 monthStartDay: controller.settings.monthStartDay,
                 onPrevious: controller.goToPreviousMonth,
                 onNext: controller.goToNextMonth,
+                onToday: controller.isSelectedMonthCurrent
+                    ? null
+                    : controller.jumpToCurrentMonth,
               ),
               const SizedBox(height: 14),
               SixMonthTrendChart(

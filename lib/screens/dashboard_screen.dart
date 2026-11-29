@@ -102,6 +102,9 @@ class DashboardScreen extends StatelessWidget {
                 onPrevious: controller.goToPreviousMonth,
                 onNext: controller.goToNextMonth,
                 onTapMonth: onOpenStatsHistory,
+                onToday: controller.isSelectedMonthCurrent
+                    ? null
+                    : controller.jumpToCurrentMonth,
               ),
               const SizedBox(height: 14),
               SummaryOverviewCard(

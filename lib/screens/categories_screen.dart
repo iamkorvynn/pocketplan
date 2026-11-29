@@ -139,6 +139,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                 monthStartDay: widget.controller.settings.monthStartDay,
                 onPrevious: widget.controller.goToPreviousMonth,
                 onNext: widget.controller.goToNextMonth,
+                onToday: widget.controller.isSelectedMonthCurrent
+                    ? null
+                    : widget.controller.jumpToCurrentMonth,
               ),
               const SizedBox(height: 12),
               SegmentedButton<_CategoriesTab>(
