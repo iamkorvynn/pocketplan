@@ -151,4 +151,109 @@ void main() {
       expect(summary.warningAlerts.length, 1);
     });
   });
+
+  group('BudgetCalculator.buildStatsOverview', () {
+    test('computes 6-month trend, top categories, daily avg, biggest expense, and history', () {
+      final StatsOverview stats = BudgetCalculator.buildStatsOverview(
+        selectedMonthKey: '2026-11',
+        categories: categories,
+        allMonthIncomes: const <MonthIncome>[
+          MonthIncome(monthKey: '2026-11', baseIncomeCents: 200000),
+          MonthIncome(monthKey: '2026-09', baseIncomeCents: 180000),
+        ],
+        allBudgets: const <CategoryBudget>[
+          CategoryBudget(monthKey: '2026-10', categoryId: 1, limitCents: 10000),
+        ],
+        allTransactions: <BudgetTransaction>[
+          BudgetTransaction(
+            id: 1,
+            type: TransactionType.expense,
+            amountCents: 10000,
+            categoryId: 1,
+            date: DateTime(2026, 6, 15),
+            createdAtMs: 1,
+          ),
+          BudgetTransaction(
+            id: 2,
+            type: TransactionType.expense,
+            amountCents: 30000,
+            categoryId: 2,
+            date: DateTime(2026, 9, 10),
+            createdAtMs: 2,
+          ),
+          BudgetTransaction(
+            id: 3,
+            type: TransactionType.expense,
+            amountCents: 25000,
+            categoryId: 1,
+            date: DateTime(2026, 11, 5),
+            createdAtMs: 3,
+          ),
+          BudgetTransaction(
+            id: 4,
+            type: TransactionType.expense,
+            amountCents: 15000,
+            categoryId: 1,
+            date: DateTime(2026, 11, 10),
+            createdAtMs: 4,
+          ),
+          BudgetTransaction(
+            id: 5,
+            type: TransactionType.income,
+            amountCents: 50000,
+            date: DateTime(2026, 11, 12),
+            createdAtMs: 5,
+          ),
+        ],
+        now: DateTime(2026, 11, 20),
+      );
+
+      expect(stats.sixMonthTrend.length, 6);
+      expect(stats.sixMonthTrend.first.monthKey, '2026-06');
+      expect(stats.sixMonthTrend.first.spentCents, 10000);
+      expect(stats.sixMonthTrend.last.monthKey, '2026-11');
+      expect(stats.sixMonthTrend.last.spentCents, 40000);
+      expect(stats.sixMonthTrend.last.incomeCents, 250000);
+
+      // Total Food = 10000 + 25000 + 15000 = 50000; Transport = 30000
+      expect(stats.topCategoriesOverall.length, 2);
+      expect(stats.topCategoriesOverall[0].category.name, 'Food');
+      expect(stats.topCategoriesOverall[0].spentCents, 50000);
+      expect(stats.topCategoriesOverall[1].category.name, 'Transport');
+      expect(stats.topCategoriesOverall[1].spentCents, 30000);
+
+      // Nov 1..Nov 20 = 20 elapsed days; 40000 ~/ 20 = 2000
+      expect(stats.averageDailySpendCents, 2000);
+      expect(stats.biggestExpense?.id, 3);
+      // Income 250000, Spent 40000 -> savings rate 210000 / 250000 = 0.84
+      expect(stats.savingsRate, closeTo(0.84, 0.0001));
+      expect(stats.totalOverallSpentCents, 80000);
+
+      // Active months newest first: 2026-11, 2026-10 (budget), 2026-09, 2026-06
+      expect(
+        stats.monthlyHistory.map((MonthlyHistoryEntry e) => e.monthKey).toList(),
+        <String>['2026-11', '2026-10', '2026-09', '2026-06'],
+      );
+      expect(stats.monthlyHistory.first.savedCents, 210000);
+    });
+
+    test('handles empty database state gracefully', () {
+      final StatsOverview empty = BudgetCalculator.buildStatsOverview(
+        selectedMonthKey: '2026-11',
+        categories: categories,
+        allTransactions: const <BudgetTransaction>[],
+        allMonthIncomes: const <MonthIncome>[],
+        allBudgets: const <CategoryBudget>[],
+        now: DateTime(2026, 11, 29),
+      );
+
+      expect(empty.sixMonthTrend.length, 6);
+      expect(empty.sixMonthTrend.every((MonthlyTrendPoint p) => p.spentCents == 0), isTrue);
+      expect(empty.topCategoriesOverall, isEmpty);
+      expect(empty.averageDailySpendCents, 0);
+      expect(empty.savingsRate, isNull);
+      expect(empty.biggestExpense, isNull);
+      expect(empty.monthlyHistory, isEmpty);
+    });
+  });
 }
