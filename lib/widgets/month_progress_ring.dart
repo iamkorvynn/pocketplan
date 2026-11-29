@@ -46,6 +46,7 @@ class MonthProgressRing extends StatelessWidget {
     final String caption = hasBudget ? 'used' : 'no budget';
 
     return Semantics(
+      excludeSemantics: true,
       label: hasBudget
           ? 'Monthly budget progress $centerPercent used'
           : 'No monthly budget set',

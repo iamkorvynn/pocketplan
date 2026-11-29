@@ -95,6 +95,7 @@ class _AlertCard extends StatelessWidget {
 
     return Semantics(
       container: true,
+      excludeSemantics: true,
       label: '$headline. $detail',
       child: Container(
         padding: const EdgeInsets.all(14),
