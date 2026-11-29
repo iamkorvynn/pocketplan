@@ -117,6 +117,7 @@ class CategoryTransactionsScreen extends StatelessWidget {
             ),
           ),
           floatingActionButton: FloatingActionButton.extended(
+            heroTag: 'category_transactions_add_fab',
             onPressed: () => _openForm(context),
             icon: const Icon(Icons.add),
             label: Text('Add ${category.name}'),

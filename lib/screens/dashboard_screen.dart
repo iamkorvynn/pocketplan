@@ -89,6 +89,7 @@ class DashboardScreen extends StatelessWidget {
           ),
           floatingActionButton: FloatingActionButton.extended(
             key: const Key('dashboard_quick_add_fab'),
+            heroTag: 'dashboard_quick_add_fab',
             onPressed: () => _openQuickAdd(context),
             icon: const Icon(Icons.add),
             label: const Text('Quick Add'),

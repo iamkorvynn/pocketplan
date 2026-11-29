@@ -141,6 +141,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
           ),
           floatingActionButton: FloatingActionButton(
             key: const Key('transactions_add_fab'),
+            heroTag: 'transactions_add_fab',
             tooltip: 'Add transaction',
             onPressed: () => _openForm(),
             child: const Icon(Icons.add),
