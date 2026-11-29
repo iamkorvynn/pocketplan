@@ -60,4 +60,74 @@ void main() {
       expect(MonthDateUtils.formatDisplayDate(dt), '29 Nov 2026');
     });
   });
+
+  group('MonthDateUtils custom monthStartDay cycles', () {
+    test('monthKeyForDate assigns day < startDay to previous month', () {
+      expect(
+        MonthDateUtils.monthKeyForDate(DateTime(2026, 11, 4), monthStartDay: 5),
+        '2026-10',
+      );
+      expect(
+        MonthDateUtils.monthKeyForDate(DateTime(2026, 11, 5), monthStartDay: 5),
+        '2026-11',
+      );
+      expect(
+        MonthDateUtils.monthKeyForDate(DateTime(2026, 1, 2), monthStartDay: 10),
+        '2025-12',
+      );
+    });
+
+    test('cycleRangeForMonth handles default, leap year, and custom startDay', () {
+      final ({DateTime start, DateTime end}) nov =
+          MonthDateUtils.cycleRangeForMonth('2026-11');
+      expect(nov.start, DateTime(2026, 11, 1));
+      expect(nov.end, DateTime(2026, 11, 30));
+
+      final ({DateTime start, DateTime end}) febLeap =
+          MonthDateUtils.cycleRangeForMonth('2024-02');
+      expect(febLeap.start, DateTime(2024, 2, 1));
+      expect(febLeap.end, DateTime(2024, 2, 29));
+
+      final ({DateTime start, DateTime end}) custom =
+          MonthDateUtils.cycleRangeForMonth('2026-11', monthStartDay: 5);
+      expect(custom.start, DateTime(2026, 11, 5));
+      expect(custom.end, DateTime(2026, 12, 4));
+      expect(
+        MonthDateUtils.formatCycleRange('2026-11', monthStartDay: 5),
+        '5 Nov – 4 Dec',
+      );
+    });
+
+    test('elapsedDaysInCycle handles past, active, and future cycles', () {
+      expect(
+        MonthDateUtils.elapsedDaysInCycle(
+          '2026-11',
+          now: DateTime(2026, 10, 31),
+        ),
+        0,
+      );
+      expect(
+        MonthDateUtils.elapsedDaysInCycle(
+          '2026-11',
+          now: DateTime(2026, 11, 15),
+        ),
+        15,
+      );
+      expect(
+        MonthDateUtils.elapsedDaysInCycle(
+          '2026-11',
+          now: DateTime(2026, 12, 10),
+        ),
+        30,
+      );
+      expect(
+        MonthDateUtils.elapsedDaysInCycle(
+          '2026-11',
+          monthStartDay: 5,
+          now: DateTime(2026, 11, 10),
+        ),
+        6,
+      );
+    });
+  });
 }
