@@ -73,4 +73,58 @@ void main() {
       expect(find.text('Monthly rent'), findsNothing);
     });
   });
+
+  group('CategoriesScreen manage tab', () {
+    testWidgets('adds a category and deletes a category moving transactions to Other', (
+      WidgetTester tester,
+    ) async {
+      final env = await createWidgetTestController(tester);
+      final PocketPlanController c = env.controller;
+      final BudgetCategory food = c.categories.firstWhere((e) => e.name == 'Food');
+      final BudgetCategory other = c.categories.firstWhere((e) => e.isFallback);
+
+      await tester.runAsync(() async {
+        await c.addTransaction(
+          BudgetTransaction(
+            type: TransactionType.expense,
+            amountCents: 4500,
+            categoryId: food.id,
+            date: DateTime(2026, 11, 8),
+            note: 'Bakery',
+            createdAtMs: 1,
+          ),
+        );
+      });
+
+      await tester.pumpWidget(
+        wrapWithTestApp(CategoriesScreen(controller: c)),
+      );
+      await tester.pump();
+
+      await tester.tap(find.text('Budgets & Manage'));
+      await tester.pump();
+
+      // Other has no delete icon
+      expect(
+        find.byKey(Key('delete_category_${other.id}')),
+        findsNothing,
+      );
+
+      // Delete Food -> moves Bakery to Other
+      await tester.tap(find.byKey(Key('delete_category_${food.id}')));
+      await tester.pump();
+      expect(find.text('Delete "Food"?'), findsOneWidget);
+      await tester.tap(find.text('Delete'));
+      await pumpRealAsync(
+        tester,
+        until: () => c.categoryById(food.id) == null,
+      );
+
+      expect(c.categoryById(food.id), isNull);
+      expect(
+        c.transactionsForCategoryInSelectedMonth(other.id!).single.note,
+        'Bakery',
+      );
+    });
+  });
 }
