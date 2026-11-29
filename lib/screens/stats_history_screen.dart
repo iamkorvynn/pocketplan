@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../models/budget_summary.dart';
 import '../models/budget_transaction.dart';
 import '../models/category.dart';
+import '../models/payment_method.dart';
 import '../services/pocket_plan_controller.dart';
 import '../theme/app_colors.dart';
+import '../utils/budget_calculator.dart';
 import '../utils/date_utils.dart';
 import '../utils/money_utils.dart';
 import '../widgets/category_breakdown_bar.dart';
@@ -123,6 +125,10 @@ class StatsHistoryScreen extends StatelessWidget {
                 subtitle: biggestSubtitle,
                 accentColor: AppColors.expenseColor(brightness),
               ),
+              ..._buildPaymentMethodBreakdown(
+                context: context,
+                currency: currency,
+              ),
               const SizedBox(height: 20),
               Text(
                 'Top Categories Overall',
@@ -196,5 +202,55 @@ class StatsHistoryScreen extends StatelessWidget {
         );
       },
     );
+  }
+
+  List<Widget> _buildPaymentMethodBreakdown({
+    required BuildContext context,
+    required String currency,
+  }) {
+    final Map<PaymentMethod, int> totals =
+        BudgetCalculator.paymentMethodTotals(controller.monthTransactions);
+    if (totals.isEmpty) {
+      return const <Widget>[];
+    }
+    final ThemeData theme = Theme.of(context);
+    final List<MapEntry<PaymentMethod, int>> entries = totals.entries.toList()
+      ..sort((MapEntry<PaymentMethod, int> a, MapEntry<PaymentMethod, int> b) =>
+          b.value.compareTo(a.value));
+
+    return <Widget>[
+      const SizedBox(height: 16),
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                'Spending by Payment Method',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: entries
+                    .map(
+                      (MapEntry<PaymentMethod, int> e) => Chip(
+                        avatar: Icon(e.key.icon, size: 16),
+                        label: Text(
+                          '${e.key.label}: ${MoneyUtils.formatCents(e.value, symbol: currency)}',
+                        ),
+                      ),
+                    )
+                    .toList(growable: false),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ];
   }
 }
