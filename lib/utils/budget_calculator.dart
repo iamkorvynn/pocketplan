@@ -3,6 +3,7 @@ import '../models/budget_transaction.dart';
 import '../models/category.dart';
 import '../models/category_budget.dart';
 import '../models/month_income.dart';
+import '../models/payment_method.dart';
 import '../models/transaction_type.dart';
 import 'date_utils.dart';
 
@@ -276,6 +277,20 @@ abstract final class BudgetCalculator {
       monthlyHistory: monthlyHistory,
       totalOverallSpentCents: totalOverallSpentCents,
     );
+  }
+
+  /// Computes total expense cents grouped by [PaymentMethod] for a transaction list.
+  static Map<PaymentMethod, int> paymentMethodTotals(
+    List<BudgetTransaction> transactions,
+  ) {
+    final Map<PaymentMethod, int> totals = <PaymentMethod, int>{};
+    for (final BudgetTransaction tx in transactions) {
+      if (tx.type == TransactionType.expense && tx.paymentMethod != null) {
+        final PaymentMethod method = tx.paymentMethod!;
+        totals[method] = (totals[method] ?? 0) + tx.amountCents;
+      }
+    }
+    return totals;
   }
 
   static int? _findFallbackCategoryId(List<BudgetCategory> categories) {
