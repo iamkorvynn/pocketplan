@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:pocketplan/models/budget_transaction.dart';
 import 'package:pocketplan/models/category.dart';
 import 'package:pocketplan/models/transaction_type.dart';
