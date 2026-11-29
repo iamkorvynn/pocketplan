@@ -219,12 +219,15 @@ class _MonthlyBudgetSetupScreenState extends State<MonthlyBudgetSetupScreen> {
                   return Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: <Widget>[
-                      Text(
-                        'Category Budget Limits',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
+                      Expanded(
+                        child: Text(
+                          'Category Budget Limits',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
+                      const SizedBox(width: 8),
                       Text(
                         'Total: ${MoneyUtils.formatCents(allocatedCents, symbol: currency)}',
                         key: const Key('budget_allocated_total'),
