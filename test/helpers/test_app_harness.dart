@@ -80,11 +80,25 @@ Future<({
 /// Pumps frames while letting real async SQLite FFI microtasks advance.
 Future<void> pumpRealAsync(
   WidgetTester tester, {
-  int cycles = 6,
+  bool Function()? until,
+  int cycles = 15,
+  int maxCycles = 80,
 }) async {
+  if (until != null) {
+    for (int i = 0; i < maxCycles; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 15)),
+      );
+      await tester.pump();
+      if (until()) {
+        return;
+      }
+    }
+    return;
+  }
   for (int i = 0; i < cycles; i++) {
     await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      () => Future<void>.delayed(const Duration(milliseconds: 15)),
     );
     await tester.pump();
   }
