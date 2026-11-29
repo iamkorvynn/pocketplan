@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pocketplan/models/app_settings.dart';
-import 'package:pocketplan/models/budget_summary.dart';
 import 'package:pocketplan/models/budget_transaction.dart';
 import 'package:pocketplan/models/category.dart';
 import 'package:pocketplan/models/payment_method.dart';
@@ -164,6 +163,90 @@ void main() {
       await c.goToPreviousMonth();
       expect(c.selectedMonthKey, '2026-11');
       expect(c.monthSummary.totalSpentCents, 19500);
+    });
+  });
+
+  group('PocketPlanController settings, stats, and clearAllData', () {
+    test('updates currency, theme, monthStartDay, and daily reminder scheduling', () async {
+      final env = await createTestController();
+      addTearDown(env.controller.disposeDatabase);
+      final PocketPlanController c = env.controller;
+      final int foodId = c.categories.firstWhere((e) => e.name == 'Food').id!;
+
+      await c.updateCurrencySymbol(r'$');
+      await c.updateThemeMode(ThemeMode.dark);
+      expect(c.settings.currencySymbol, r'$');
+      expect(c.settings.themeMode, ThemeMode.dark);
+
+      final bool enabled = await c.setReminder(
+        enabled: true,
+        hour: 21,
+        minute: 15,
+      );
+      expect(enabled, isTrue);
+      expect(c.settings.reminderEnabled, isTrue);
+      expect(env.scheduler.scheduleCallCount, 1);
+      expect(env.scheduler.lastHour, 21);
+      expect(env.scheduler.lastMinute, 15);
+
+      await c.setReminder(enabled: false);
+      expect(c.settings.reminderEnabled, isFalse);
+      expect(env.scheduler.cancelCallCount, 1);
+
+      // Permission denied keeps reminder disabled
+      env.scheduler.permissionGranted = false;
+      final bool denied = await c.setReminder(enabled: true);
+      expect(denied, isFalse);
+      expect(c.settings.reminderEnabled, isFalse);
+
+      // Custom monthStartDay re-buckets transactions cleanly
+      await c.addTransaction(
+        BudgetTransaction(
+          type: TransactionType.expense,
+          amountCents: 2500,
+          categoryId: foodId,
+          date: DateTime(2026, 12, 3),
+          createdAtMs: 1,
+        ),
+      );
+      expect(c.monthSummary.totalSpentCents, 0);
+      await c.updateMonthStartDay(5);
+      expect(c.monthSummary.totalSpentCents, 2500);
+      expect(c.statsOverview.biggestExpense?.amountCents, 2500);
+    });
+
+    test('clearAllData cancels reminders and resets everything to empty defaults', () async {
+      final env = await createTestController();
+      addTearDown(env.controller.disposeDatabase);
+      final PocketPlanController c = env.controller;
+      final int foodId = c.categories.firstWhere((e) => e.name == 'Food').id!;
+
+      await c.updateCurrencySymbol('€');
+      await c.setReminder(enabled: true);
+      await c.saveMonthSetup(
+        baseIncomeCents: 100000,
+        categoryLimits: <int, int?>{foodId: 20000},
+      );
+      await c.addTransaction(
+        BudgetTransaction(
+          type: TransactionType.expense,
+          amountCents: 5000,
+          categoryId: foodId,
+          date: DateTime(2026, 11, 20),
+          createdAtMs: 1,
+        ),
+      );
+
+      await c.clearAllData();
+
+      expect(c.settings, const AppSettings());
+      expect(c.categories.length, 9);
+      expect(c.monthTransactions, isEmpty);
+      expect(c.monthBudgets, isEmpty);
+      expect(c.monthSummary.totalIncomeCents, 0);
+      expect(c.monthSummary.totalSpentCents, 0);
+      expect(c.statsOverview.monthlyHistory, isEmpty);
+      expect(env.scheduler.cancelCallCount, greaterThanOrEqualTo(1));
     });
   });
 }
