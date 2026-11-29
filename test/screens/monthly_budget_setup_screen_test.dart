@@ -86,5 +86,44 @@ void main() {
       expect(c.monthSummary.totalBudgetLimitCents, 50000);
       expect(find.text('Copied budgets from previous month'), findsOneWidget);
     });
+
+    testWidgets('updates live total and clears a category limit back to unlimited', (
+      WidgetTester tester,
+    ) async {
+      final env = await createWidgetTestController(tester);
+      final PocketPlanController c = env.controller;
+      final int foodId = c.categories.firstWhere((e) => e.name == 'Food').id!;
+
+      await tester.runAsync(() async {
+        await c.saveMonthSetup(
+          baseIncomeCents: 100000,
+          categoryLimits: <int, int?>{foodId: 30000},
+        );
+      });
+
+      await tester.pumpWidget(
+        wrapWithTestApp(MonthlyBudgetSetupScreen(controller: c)),
+      );
+      await tester.pump();
+
+      expect(find.text('Total: ₹300.00'), findsOneWidget);
+
+      await tester.tap(find.byKey(Key('clear_budget_limit_$foodId')));
+      await tester.pump();
+      expect(find.text('Total: ₹0.00'), findsOneWidget);
+
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -800),
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('budget_setup_save_button')));
+      await pumpRealAsync(
+        tester,
+        until: () => c.monthSummary.totalBudgetLimitCents == 0,
+      );
+
+      expect(c.monthBudgets, isEmpty);
+    });
   });
 }
