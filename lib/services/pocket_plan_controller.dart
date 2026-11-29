@@ -265,23 +265,26 @@ class PocketPlanController extends ChangeNotifier {
     if (trimmed.isEmpty) {
       return;
     }
-    _settings = _settings.copyWith(currencySymbol: trimmed);
-    await _settingsService.saveSettings(_settings);
+    final AppSettings next = _settings.copyWith(currencySymbol: trimmed);
+    await _settingsService.saveSettings(next);
+    _settings = next;
     notifyListeners();
   }
 
   /// Updates the month cycle start day (`1..28`) and recalculates current month.
   Future<void> updateMonthStartDay(int day) async {
-    _settings = _settings.copyWith(monthStartDay: day.clamp(1, 28));
-    await _settingsService.saveSettings(_settings);
+    final AppSettings next = _settings.copyWith(monthStartDay: day.clamp(1, 28));
+    await _settingsService.saveSettings(next);
+    _settings = next;
     await _refreshAll();
     notifyListeners();
   }
 
   /// Updates the light/dark/system theme preference.
   Future<void> updateThemeMode(ThemeMode mode) async {
-    _settings = _settings.copyWith(themeMode: mode);
-    await _settingsService.saveSettings(_settings);
+    final AppSettings next = _settings.copyWith(themeMode: mode);
+    await _settingsService.saveSettings(next);
+    _settings = next;
     notifyListeners();
   }
 
@@ -299,12 +302,13 @@ class PocketPlanController extends ChangeNotifier {
     if (enabled) {
       final bool granted = await _reminderScheduler.requestPermission();
       if (!granted) {
-        _settings = _settings.copyWith(
+        final AppSettings next = _settings.copyWith(
           reminderEnabled: false,
           reminderHour: targetHour,
           reminderMinute: targetMinute,
         );
-        await _settingsService.saveSettings(_settings);
+        await _settingsService.saveSettings(next);
+        _settings = next;
         notifyListeners();
         return false;
       }
@@ -316,12 +320,13 @@ class PocketPlanController extends ChangeNotifier {
       await _reminderScheduler.cancelDailyReminder();
     }
 
-    _settings = _settings.copyWith(
+    final AppSettings next = _settings.copyWith(
       reminderEnabled: enabled,
       reminderHour: targetHour,
       reminderMinute: targetMinute,
     );
-    await _settingsService.saveSettings(_settings);
+    await _settingsService.saveSettings(next);
+    _settings = next;
     notifyListeners();
     return true;
   }
