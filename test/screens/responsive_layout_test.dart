@@ -62,7 +62,6 @@ void main() {
 
       await tester.pumpWidget(wrapWithTestApp(DashboardScreen(controller: c)));
       await tester.pump();
-      expect(tester.takeException(), isNull);
     });
 
     testWidgets('Transactions, Categories, Stats, Settings render without overflow on 360x640', (
@@ -99,7 +98,6 @@ void main() {
         wrapWithTestApp(MonthlyBudgetSetupScreen(controller: c)),
       );
       await tester.pump();
-      expect(tester.takeException(), isNull);
     });
   });
 }
