@@ -127,6 +127,22 @@ class PocketPlanController extends ChangeNotifier {
   Future<void> goToNextMonth() =>
       selectMonth(MonthDateUtils.nextMonthKey(_selectedMonthKey));
 
+  /// Returns `true` when [selectedMonthKey] matches the active current cycle.
+  bool get isSelectedMonthCurrent => MonthDateUtils.isCurrentCycle(
+    _selectedMonthKey,
+    monthStartDay: _settings.monthStartDay,
+    now: _nowProvider(),
+  );
+
+  /// Jumps back to the active current month cycle.
+  Future<void> jumpToCurrentMonth() {
+    final String currentKey = MonthDateUtils.monthKeyForDate(
+      _nowProvider(),
+      monthStartDay: _settings.monthStartDay,
+    );
+    return selectMonth(currentKey);
+  }
+
   /// Returns the matching [BudgetCategory] for [id], or `null` if not found.
   BudgetCategory? categoryById(int? id) {
     if (id == null) {
