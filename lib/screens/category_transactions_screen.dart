@@ -5,11 +5,13 @@ import '../models/budget_transaction.dart';
 import '../models/category.dart';
 import '../models/transaction_type.dart';
 import '../services/pocket_plan_controller.dart';
+import '../theme/app_colors.dart';
 import '../utils/date_utils.dart';
 import '../utils/money_utils.dart';
 import '../widgets/category_budget_progress_tile.dart';
 import '../widgets/empty_state_card.dart';
 import '../widgets/transaction_tile.dart';
+import 'monthly_budget_setup_screen.dart';
 import 'transaction_form_screen.dart';
 
 /// Drill-down screen displaying all transactions for one category in a month.
@@ -35,6 +37,14 @@ class CategoryTransactionsScreen extends StatelessWidget {
           initialType: TransactionType.expense,
           initialCategoryId: categoryId,
         ),
+      ),
+    );
+  }
+
+  Future<void> _openBudgetSetup(BuildContext context) async {
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => MonthlyBudgetSetupScreen(controller: controller),
       ),
     );
   }
@@ -71,6 +81,9 @@ class CategoryTransactionsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme colors = theme.colorScheme;
+
     return ListenableBuilder(
       listenable: controller,
       builder: (BuildContext context, _) {
@@ -109,17 +122,24 @@ class CategoryTransactionsScreen extends StatelessWidget {
                 Text(category.name),
                 Text(
                   monthLabel,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
                   ),
                 ),
               ],
             ),
+            actions: <Widget>[
+              IconButton(
+                tooltip: 'Edit budget limit',
+                onPressed: () => _openBudgetSetup(context),
+                icon: const Icon(Icons.tune_rounded),
+              ),
+            ],
           ),
           floatingActionButton: FloatingActionButton.extended(
             heroTag: 'category_transactions_add_fab',
             onPressed: () => _openForm(context),
-            icon: const Icon(Icons.add),
+            icon: const Icon(Icons.add_rounded),
             label: Text('Add ${category.name}'),
           ),
           body: ListView(
@@ -130,10 +150,22 @@ class CategoryTransactionsScreen extends StatelessWidget {
                 currencySymbol: currency,
               ),
               const SizedBox(height: 16),
-              Text(
-                '${transactions.length} ${transactions.length == 1 ? 'transaction' : 'transactions'} • ${MoneyUtils.formatCents(status.spentCents, symbol: currency)}',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  '${transactions.length} ${transactions.length == 1 ? 'transaction' : 'transactions'} • ${MoneyUtils.formatCents(status.spentCents, symbol: currency)}',
+                  style: AppColors.tabular(
+                    theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(height: 10),

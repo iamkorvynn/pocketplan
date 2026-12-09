@@ -5,6 +5,7 @@ import '../models/category.dart';
 import '../models/payment_method.dart';
 import '../models/transaction_type.dart';
 import '../services/pocket_plan_controller.dart';
+import '../theme/app_colors.dart';
 import '../utils/date_utils.dart';
 import '../utils/money_utils.dart';
 import '../utils/validators.dart';
@@ -183,8 +184,12 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final ColorScheme colors = theme.colorScheme;
+    final Brightness brightness = theme.brightness;
     final String currency = widget.controller.settings.currencySymbol;
     final List<BudgetCategory> categories = widget.controller.categories;
+    final BudgetCategory? selectedCategory =
+        widget.controller.categoryById(_selectedCategoryId);
 
     return Scaffold(
       appBar: AppBar(
@@ -195,14 +200,14 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
               key: const Key('tx_form_delete_button'),
               tooltip: 'Delete transaction',
               onPressed: _confirmDelete,
-              icon: const Icon(Icons.delete_outline),
+              icon: const Icon(Icons.delete_outline_rounded),
             ),
         ],
       ),
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
@@ -211,12 +216,12 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                   ButtonSegment<TransactionType>(
                     value: TransactionType.expense,
                     label: Text('Expense'),
-                    icon: Icon(Icons.north_east_rounded),
+                    icon: Icon(Icons.arrow_upward_rounded),
                   ),
                   ButtonSegment<TransactionType>(
                     value: TransactionType.income,
                     label: Text('Income'),
-                    icon: Icon(Icons.south_west_rounded),
+                    icon: Icon(Icons.arrow_downward_rounded),
                   ),
                 ],
                 selected: <TransactionType>{_type},
@@ -224,28 +229,89 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                   setState(() => _type = selected.first);
                 },
               ),
-              const SizedBox(height: 20),
-              TextFormField(
-                key: const Key('tx_amount_field'),
-                controller: _amountController,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: InputDecoration(
-                  labelText: 'Amount',
-                  prefixText: '$currency ',
-                  hintText: '0.00',
-                ),
-                validator: Validators.positiveAmount,
-                autofocus: !_isEditing,
-              ),
               const SizedBox(height: 16),
-              if (_type == TransactionType.expense) ...<Widget>[
-                Text(
-                  'Category',
-                  style: theme.textTheme.labelLarge,
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 20,
+                  ),
+                  child: Column(
+                    children: <Widget>[
+                      Text(
+                        'Amount',
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: colors.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        key: const Key('tx_amount_field'),
+                        controller: _amountController,
+                        textAlign: TextAlign.center,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        style: AppColors.tabular(
+                          theme.textTheme.displaySmall?.copyWith(
+                            fontSize: 38,
+                            fontWeight: FontWeight.w800,
+                            color: _type == TransactionType.income
+                                ? AppColors.incomeColor(brightness)
+                                : colors.onSurface,
+                          ),
+                        ),
+                        decoration: InputDecoration(
+                          filled: false,
+                          prefixText: '$currency ',
+                          prefixStyle: theme.textTheme.headlineMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: colors.onSurfaceVariant,
+                          ),
+                          hintText: '0.00',
+                          border: UnderlineInputBorder(
+                            borderSide: BorderSide(color: colors.outlineVariant),
+                          ),
+                          enabledBorder: UnderlineInputBorder(
+                            borderSide: BorderSide(color: colors.outlineVariant),
+                          ),
+                          focusedBorder: UnderlineInputBorder(
+                            borderSide: BorderSide(
+                              color: colors.primary,
+                              width: 2,
+                            ),
+                          ),
+                        ),
+                        validator: Validators.positiveAmount,
+                        autofocus: !_isEditing,
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 8),
+              ),
+              const SizedBox(height: 18),
+              if (_type == TransactionType.expense) ...<Widget>[
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: <Widget>[
+                    Text(
+                      'Category',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (selectedCategory != null)
+                      Text(
+                        selectedCategory.name,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 10),
                 CategorySelector(
                   categories: categories,
                   selectedCategoryId: _selectedCategoryId,
@@ -255,34 +321,78 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                 ),
                 const SizedBox(height: 16),
               ],
-              InkWell(
-                key: const Key('tx_date_picker_tile'),
-                borderRadius: BorderRadius.circular(12),
-                onTap: _pickDate,
-                child: InputDecorator(
-                  decoration: const InputDecoration(
-                    labelText: 'Date',
-                    suffixIcon: Icon(Icons.calendar_today_outlined),
+              Card(
+                child: InkWell(
+                  key: const Key('tx_date_picker_tile'),
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: _pickDate,
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      children: <Widget>[
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryPillBg(brightness),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            Icons.calendar_today_rounded,
+                            size: 19,
+                            color: AppColors.primaryPillFg(brightness),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                'Date',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                MonthDateUtils.formatDisplayDate(_selectedDate),
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ],
+                    ),
                   ),
-                  child: Text(MonthDateUtils.formatDisplayDate(_selectedDate)),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               TextFormField(
                 key: const Key('tx_note_field'),
                 controller: _noteController,
                 textCapitalization: TextCapitalization.sentences,
                 maxLength: 80,
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   labelText: 'Note (optional)',
                   hintText: 'e.g., Groceries, Monthly salary',
                   counterText: '',
+                  fillColor: theme.cardTheme.color,
+                  prefixIcon: const Icon(Icons.edit_note_rounded),
                 ),
               ),
               const SizedBox(height: 16),
               Text(
                 'Payment method (optional)',
-                style: theme.textTheme.labelLarge,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               const SizedBox(height: 8),
               PaymentMethodSelector(
@@ -291,11 +401,11 @@ class _TransactionFormScreenState extends State<TransactionFormScreen> {
                   setState(() => _paymentMethod = next);
                 },
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 24),
               FilledButton.icon(
                 key: const Key('tx_save_button'),
                 onPressed: _isSaving ? null : _save,
-                icon: const Icon(Icons.check_rounded),
+                icon: const Icon(Icons.check_circle_outline_rounded),
                 label: Text(_isEditing ? 'Save Changes' : 'Add Entry'),
               ),
             ],

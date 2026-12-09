@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/budget_summary.dart';
 import '../models/budget_transaction.dart';
 import '../services/pocket_plan_controller.dart';
+import '../theme/app_colors.dart';
 import '../widgets/category_budget_progress_tile.dart';
 import '../widgets/empty_state_card.dart';
 import '../widgets/month_switcher_bar.dart';
@@ -59,6 +60,8 @@ class DashboardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
+    final ColorScheme colors = theme.colorScheme;
+    final Brightness brightness = theme.brightness;
 
     return ListenableBuilder(
       listenable: controller,
@@ -74,9 +77,30 @@ class DashboardScreen extends StatelessWidget {
 
         return Scaffold(
           appBar: AppBar(
-            title: const Text(
-              'PocketPlan',
-              style: TextStyle(fontWeight: FontWeight.w800),
+            title: Row(
+              children: <Widget>[
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryPillBg(brightness),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    Icons.account_balance_wallet_rounded,
+                    size: 19,
+                    color: AppColors.primaryPillFg(brightness),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  'PocketPlan',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: colors.primary,
+                  ),
+                ),
+              ],
             ),
             actions: <Widget>[
               IconButton(
@@ -91,7 +115,7 @@ class DashboardScreen extends StatelessWidget {
             key: const Key('dashboard_quick_add_fab'),
             heroTag: 'dashboard_quick_add_fab',
             onPressed: () => _openQuickAdd(context),
-            icon: const Icon(Icons.add),
+            icon: const Icon(Icons.add_rounded),
             label: const Text('Quick Add'),
           ),
           body: ListView(
@@ -120,7 +144,7 @@ class DashboardScreen extends StatelessWidget {
                   currencySymbol: currency,
                 ),
               ],
-              const SizedBox(height: 20),
+              const SizedBox(height: 22),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: <Widget>[
@@ -128,7 +152,7 @@ class DashboardScreen extends StatelessWidget {
                     child: Text(
                       'Category Budgets',
                       style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),
@@ -170,7 +194,7 @@ class DashboardScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: <Widget>[
@@ -178,7 +202,7 @@ class DashboardScreen extends StatelessWidget {
                     child: Text(
                       'Recent Transactions',
                       style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),

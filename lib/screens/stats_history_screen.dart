@@ -37,6 +37,7 @@ class StatsHistoryScreen extends StatelessWidget {
       listenable: controller,
       builder: (BuildContext context, _) {
         final StatsOverview stats = controller.statsOverview;
+        final MonthSummary currentSummary = controller.monthSummary;
         final String currency = controller.settings.currencySymbol;
         final String monthLabel = MonthDateUtils.formatMonthLabel(
           controller.selectedMonthKey,
@@ -64,6 +65,19 @@ class StatsHistoryScreen extends StatelessWidget {
                 ? AppColors.overBudgetColor(brightness)
                 : AppColors.incomeColor(brightness));
 
+        MonthlyHistoryEntry? bestMonth;
+        MonthlyHistoryEntry? worstMonth;
+        if (stats.monthlyHistory.length >= 2) {
+          bestMonth = stats.monthlyHistory.reduce(
+            (MonthlyHistoryEntry a, MonthlyHistoryEntry b) =>
+                a.spentCents <= b.spentCents ? a : b,
+          );
+          worstMonth = stats.monthlyHistory.reduce(
+            (MonthlyHistoryEntry a, MonthlyHistoryEntry b) =>
+                a.spentCents >= b.spentCents ? a : b,
+          );
+        }
+
         return Scaffold(
           appBar: AppBar(
             title: const Text(
@@ -88,6 +102,9 @@ class StatsHistoryScreen extends StatelessWidget {
                 points: stats.sixMonthTrend,
                 selectedMonthKey: controller.selectedMonthKey,
                 currencySymbol: currency,
+                budgetLimitCents: currentSummary.effectiveBudgetCents > 0
+                    ? currentSummary.effectiveBudgetCents
+                    : null,
               ),
               const SizedBox(height: 14),
               Row(
@@ -125,6 +142,44 @@ class StatsHistoryScreen extends StatelessWidget {
                 subtitle: biggestSubtitle,
                 accentColor: AppColors.expenseColor(brightness),
               ),
+              if (bestMonth != null && worstMonth != null) ...<Widget>[
+                const SizedBox(height: 12),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: _MonthExtremumCard(
+                        title: 'BEST MONTH',
+                        monthLabel: MonthDateUtils.formatShortMonthLabel(
+                          bestMonth.monthKey,
+                        ),
+                        spentText: MoneyUtils.formatCents(
+                          bestMonth.spentCents,
+                          symbol: currency,
+                        ),
+                        icon: Icons.trending_down_rounded,
+                        accent: AppColors.incomeColor(brightness),
+                        tint: AppColors.primaryPillBg(brightness),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _MonthExtremumCard(
+                        title: 'WORST MONTH',
+                        monthLabel: MonthDateUtils.formatShortMonthLabel(
+                          worstMonth.monthKey,
+                        ),
+                        spentText: MoneyUtils.formatCents(
+                          worstMonth.spentCents,
+                          symbol: currency,
+                        ),
+                        icon: Icons.trending_up_rounded,
+                        accent: AppColors.expenseColor(brightness),
+                        tint: AppColors.expenseContainerColor(brightness),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
               ..._buildPaymentMethodBreakdown(
                 context: context,
                 currency: currency,
@@ -133,7 +188,7 @@ class StatsHistoryScreen extends StatelessWidget {
               Text(
                 'Top Categories Overall',
                 style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
               const SizedBox(height: 8),
@@ -163,7 +218,7 @@ class StatsHistoryScreen extends StatelessWidget {
                     child: Text(
                       'Monthly History',
                       style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),
@@ -217,8 +272,10 @@ class StatsHistoryScreen extends StatelessWidget {
     }
     final ThemeData theme = Theme.of(context);
     final List<MapEntry<PaymentMethod, int>> entries = totals.entries.toList()
-      ..sort((MapEntry<PaymentMethod, int> a, MapEntry<PaymentMethod, int> b) =>
-          b.value.compareTo(a.value));
+      ..sort(
+        (MapEntry<PaymentMethod, int> a, MapEntry<PaymentMethod, int> b) =>
+            b.value.compareTo(a.value),
+      );
 
     return <Widget>[
       const SizedBox(height: 16),
@@ -254,5 +311,78 @@ class StatsHistoryScreen extends StatelessWidget {
         ),
       ),
     ];
+  }
+}
+
+class _MonthExtremumCard extends StatelessWidget {
+  const _MonthExtremumCard({
+    required this.title,
+    required this.monthLabel,
+    required this.spentText,
+    required this.icon,
+    required this.accent,
+    required this.tint,
+  });
+
+  final String title;
+  final String monthLabel;
+  final String spentText;
+  final IconData icon;
+  final Color accent;
+  final Color tint;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final bool isDark = theme.brightness == Brightness.dark;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: tint.withValues(alpha: isDark ? 0.35 : 0.45),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: accent.withValues(alpha: 0.25)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: <Widget>[
+              Text(
+                title,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: accent,
+                ),
+              ),
+              Icon(icon, size: 16, color: accent),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            monthLabel,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              '$spentText spent',
+              style: AppColors.tabular(
+                theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: accent,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../models/category.dart';
 import '../models/category_budget.dart';
 import '../services/pocket_plan_controller.dart';
+import '../theme/app_colors.dart';
 import '../utils/date_utils.dart';
 import '../utils/money_utils.dart';
 import '../utils/validators.dart';
@@ -26,6 +29,8 @@ class MonthlyBudgetSetupScreen extends StatefulWidget {
 }
 
 class _MonthlyBudgetSetupScreenState extends State<MonthlyBudgetSetupScreen> {
+  static const int _stepperStepCents = 10000; // 100 units per tap
+
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   late final TextEditingController _incomeController;
   final Map<int, TextEditingController> _limitControllers =
@@ -54,10 +59,9 @@ class _MonthlyBudgetSetupScreenState extends State<MonthlyBudgetSetupScreen> {
         continue;
       }
       final int? limit = existingLimits[id];
-      final String text =
-          (limit != null && limit > 0)
-              ? MoneyUtils.centsToEditableString(limit)
-              : '';
+      final String text = (limit != null && limit > 0)
+          ? MoneyUtils.centsToEditableString(limit)
+          : '';
       if (_limitControllers.containsKey(id)) {
         _limitControllers[id]!.text = text;
       } else {
@@ -73,6 +77,14 @@ class _MonthlyBudgetSetupScreenState extends State<MonthlyBudgetSetupScreen> {
       ctrl.dispose();
     }
     super.dispose();
+  }
+
+  void _stepLimit(TextEditingController ctrl, int deltaCents) {
+    final int current = MoneyUtils.parseOrZero(ctrl.text);
+    final int next = math.max(0, current + deltaCents);
+    setState(() {
+      ctrl.text = next > 0 ? MoneyUtils.centsToEditableString(next) : '';
+    });
   }
 
   Future<void> _copyFromPreviousMonth() async {
@@ -147,10 +159,20 @@ class _MonthlyBudgetSetupScreenState extends State<MonthlyBudgetSetupScreen> {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colors = theme.colorScheme;
+    final Brightness brightness = theme.brightness;
     final String currency = widget.controller.settings.currencySymbol;
     final String monthTitle = MonthDateUtils.formatMonthLabel(
       widget.controller.selectedMonthKey,
     );
+
+    final int incomeCents = MoneyUtils.parseOrZero(_incomeController.text);
+    int allocatedCents = 0;
+    for (final TextEditingController ctrl in _limitControllers.values) {
+      allocatedCents += MoneyUtils.parseOrZero(ctrl.text);
+    }
+    final int unallocatedCents = incomeCents - allocatedCents;
+    final double? allocRatio =
+        incomeCents > 0 ? allocatedCents / incomeCents : null;
 
     return Scaffold(
       appBar: AppBar(
@@ -167,7 +189,7 @@ class _MonthlyBudgetSetupScreenState extends State<MonthlyBudgetSetupScreen> {
       body: Form(
         key: _formKey,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
@@ -177,13 +199,38 @@ class _MonthlyBudgetSetupScreenState extends State<MonthlyBudgetSetupScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text(
-                        'Monthly Income',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              'Monthly Income',
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.incomeContainerColor(brightness),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              'Net Pay',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: AppColors.incomeColor(brightness),
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 6),
                       Text(
                         'Set your base salary or allowance for $monthTitle. Any income transactions you log are added on top.',
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -194,8 +241,14 @@ class _MonthlyBudgetSetupScreenState extends State<MonthlyBudgetSetupScreen> {
                       TextFormField(
                         key: const Key('budget_base_income_field'),
                         controller: _incomeController,
+                        onChanged: (_) => setState(() {}),
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
+                        ),
+                        style: AppColors.tabular(
+                          theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                         decoration: InputDecoration(
                           labelText: 'Base Monthly Income',
@@ -209,36 +262,24 @@ class _MonthlyBudgetSetupScreenState extends State<MonthlyBudgetSetupScreen> {
                 ),
               ),
               const SizedBox(height: 20),
-              Builder(
-                builder: (BuildContext innerContext) {
-                  int allocatedCents = 0;
-                  for (final TextEditingController ctrl
-                      in _limitControllers.values) {
-                    allocatedCents += MoneyUtils.parseOrZero(ctrl.text);
-                  }
-                  return Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: <Widget>[
-                      Expanded(
-                        child: Text(
-                          'Category Budget Limits',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      'Category Budget Limits',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
                       ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Total: ${MoneyUtils.formatCents(allocatedCents, symbol: currency)}',
-                        key: const Key('budget_allocated_total'),
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: colors.primary,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  );
-                },
+                    ),
+                  ),
+                  Text(
+                    '${widget.controller.categories.length} categories',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 4),
               Text(
@@ -255,51 +296,177 @@ class _MonthlyBudgetSetupScreenState extends State<MonthlyBudgetSetupScreen> {
                 }
                 final TextEditingController ctrl = _limitControllers[id]!;
                 return Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Row(
-                    children: <Widget>[
-                      CategoryIconBadge(
-                        icon: category.icon,
-                        color: category.color,
-                        size: 40,
-                        iconSize: 20,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: TextFormField(
-                          key: Key('budget_limit_field_$id'),
-                          controller: ctrl,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Row(
+                        children: <Widget>[
+                          CategoryIconBadge(
+                            icon: category.icon,
+                            color: category.color,
+                            size: 40,
+                            iconSize: 20,
                           ),
-                          onChanged: (_) => setState(() {}),
-                          decoration: InputDecoration(
-                            labelText: category.name,
-                            prefixText: '$currency ',
-                            hintText: 'Unlimited',
-                            suffixIcon: ctrl.text.isEmpty
-                                ? null
-                                : IconButton(
-                                    key: Key('clear_budget_limit_$id'),
-                                    tooltip: 'Set unlimited',
-                                    onPressed: () {
-                                      setState(() => ctrl.clear());
-                                    },
-                                    icon: const Icon(Icons.close, size: 18),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: TextFormField(
+                              key: Key('budget_limit_field_$id'),
+                              controller: ctrl,
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                    decimal: true,
                                   ),
+                              onChanged: (_) => setState(() {}),
+                              style: AppColors.tabular(
+                                theme.textTheme.bodyLarge?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              decoration: InputDecoration(
+                                labelText: category.name,
+                                prefixText: '$currency ',
+                                hintText: 'Unlimited',
+                                suffixIcon: ctrl.text.isEmpty
+                                    ? null
+                                    : IconButton(
+                                        key: Key('clear_budget_limit_$id'),
+                                        tooltip: 'Set unlimited',
+                                        onPressed: () {
+                                          setState(() => ctrl.clear());
+                                        },
+                                        icon: const Icon(
+                                          Icons.close_rounded,
+                                          size: 18,
+                                        ),
+                                      ),
+                              ),
+                              validator: Validators.nonNegativeOptionalAmount,
+                            ),
                           ),
-                          validator: Validators.nonNegativeOptionalAmount,
-                        ),
+                          const SizedBox(width: 6),
+                          IconButton.filledTonal(
+                            key: Key('dec_budget_limit_$id'),
+                            tooltip: 'Decrease ${category.name} limit',
+                            onPressed: () =>
+                                _stepLimit(ctrl, -_stepperStepCents),
+                            visualDensity: VisualDensity.compact,
+                            icon: const Icon(Icons.remove_rounded, size: 18),
+                          ),
+                          const SizedBox(width: 4),
+                          IconButton.filledTonal(
+                            key: Key('inc_budget_limit_$id'),
+                            tooltip: 'Increase ${category.name} limit',
+                            onPressed: () =>
+                                _stepLimit(ctrl, _stepperStepCents),
+                            visualDensity: VisualDensity.compact,
+                            icon: const Icon(Icons.add_rounded, size: 18),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
                 );
               }),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              'Total Budget Summary',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                'Total: ${MoneyUtils.formatCents(allocatedCents, symbol: currency)}',
+                                key: const Key('budget_allocated_total'),
+                                style: AppColors.tabular(
+                                  theme.textTheme.labelLarge?.copyWith(
+                                    color: colors.primary,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (allocRatio != null) ...<Widget>[
+                        const SizedBox(height: 10),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(999),
+                          child: LinearProgressIndicator(
+                            value: allocRatio.clamp(0.0, 1.0),
+                            minHeight: 8,
+                            backgroundColor: colors.surfaceContainerHighest,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              allocRatio > 1.0
+                                  ? AppColors.overBudgetColor(brightness)
+                                  : colors.primary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: <Widget>[
+                            Expanded(
+                              child: Text(
+                                'Remaining Unallocated',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerRight,
+                                child: Text(
+                                  MoneyUtils.formatCents(
+                                    unallocatedCents,
+                                    symbol: currency,
+                                  ),
+                                  style: AppColors.tabular(
+                                    theme.textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                      color: unallocatedCents < 0
+                                          ? AppColors.overBudgetColor(
+                                              brightness,
+                                            )
+                                          : AppColors.incomeColor(brightness),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
               FilledButton.icon(
                 key: const Key('budget_setup_save_button'),
                 onPressed: _isSaving ? null : _save,
-                icon: const Icon(Icons.check_rounded),
+                icon: const Icon(Icons.check_circle_outline_rounded),
                 label: const Text('Save Monthly Budget'),
               ),
             ],

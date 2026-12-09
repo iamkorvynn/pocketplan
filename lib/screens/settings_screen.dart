@@ -218,41 +218,61 @@ class SettingsScreen extends StatelessWidget {
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
             children: <Widget>[
+              Text(
+                'Preferences',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: colors.primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 8),
               Card(
                 child: Column(
                   children: <Widget>[
                     ListTile(
                       key: const Key('settings_currency_tile'),
-                      leading: const Icon(Icons.currency_exchange_outlined),
-                      title: const Text('Currency symbol'),
+                      leading: _SettingsIconBox(
+                        icon: Icons.payments_outlined,
+                        brightness: brightness,
+                      ),
+                      title: const Text(
+                        'Currency symbol',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
                       subtitle: Text('Currently "${settings.currencySymbol}"'),
-                      trailing: const Icon(Icons.chevron_right),
+                      trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => _pickCurrency(context),
                     ),
                     const Divider(height: 1),
                     ListTile(
                       key: const Key('settings_start_day_tile'),
-                      leading: const Icon(Icons.event_repeat_outlined),
-                      title: const Text('Month start day'),
+                      leading: _SettingsIconBox(
+                        icon: Icons.event_repeat_outlined,
+                        brightness: brightness,
+                      ),
+                      title: const Text(
+                        'Month start day',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
                       subtitle: Text(
                         settings.monthStartDay == 1
                             ? '1st of month'
                             : 'Day ${settings.monthStartDay} of month',
                       ),
-                      trailing: const Icon(Icons.chevron_right),
+                      trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => _pickMonthStartDay(context),
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              Card(
-                child: Column(
-                  children: <Widget>[
+                    const Divider(height: 1),
                     SwitchListTile(
                       key: const Key('settings_reminder_switch'),
-                      secondary: const Icon(Icons.notifications_outlined),
-                      title: const Text('Daily spending reminder'),
+                      secondary: _SettingsIconBox(
+                        icon: Icons.notifications_active_outlined,
+                        brightness: brightness,
+                      ),
+                      title: const Text(
+                        'Daily spending reminder',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
                       subtitle: const Text(
                         'Local notification to log today\'s expenses',
                       ),
@@ -262,29 +282,65 @@ class SettingsScreen extends StatelessWidget {
                     const Divider(height: 1),
                     ListTile(
                       key: const Key('settings_reminder_time_tile'),
-                      leading: const Icon(Icons.access_time_outlined),
-                      title: const Text('Reminder time'),
+                      leading: _SettingsIconBox(
+                        icon: Icons.schedule_rounded,
+                        brightness: brightness,
+                      ),
+                      title: const Text(
+                        'Reminder time',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
                       subtitle: Text(settings.formattedReminderTime),
-                      trailing: const Icon(Icons.chevron_right),
+                      trailing: const Icon(Icons.chevron_right_rounded),
                       onTap: () => _pickReminderTime(context),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
+              Text(
+                'Appearance',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: colors.primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 8),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text(
-                        'Theme',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                      Row(
+                        children: <Widget>[
+                          _SettingsIconBox(
+                            icon: Icons.palette_outlined,
+                            brightness: brightness,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  'Theme',
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                Text(
+                                  'Choose light, dark, or system default',
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 12),
                       SegmentedButton<ThemeMode>(
                         segments: const <ButtonSegment<ThemeMode>>[
                           ButtonSegment<ThemeMode>(
@@ -309,13 +365,32 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
+              Text(
+                'Data Management',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: colors.primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 8),
               Card(
+                color: AppColors.dangerContainerColor(brightness).withValues(
+                  alpha: brightness == Brightness.dark ? 0.3 : 0.35,
+                ),
                 child: ListTile(
                   key: const Key('settings_clear_all_tile'),
-                  leading: Icon(
-                    Icons.delete_forever_outlined,
-                    color: AppColors.overBudgetColor(brightness),
+                  leading: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: AppColors.dangerContainerColor(brightness),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      Icons.delete_forever_outlined,
+                      color: AppColors.overBudgetColor(brightness),
+                    ),
                   ),
                   title: Text(
                     'Clear all data',
@@ -328,6 +403,10 @@ class SettingsScreen extends StatelessWidget {
                     'Reset transactions, budgets, and categories',
                     style: TextStyle(color: colors.onSurfaceVariant),
                   ),
+                  trailing: Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.overBudgetColor(brightness),
+                  ),
                   onTap: () => _confirmClearAll(context),
                 ),
               ),
@@ -335,6 +414,33 @@ class SettingsScreen extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _SettingsIconBox extends StatelessWidget {
+  const _SettingsIconBox({
+    required this.icon,
+    required this.brightness,
+  });
+
+  final IconData icon;
+  final Brightness brightness;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        color: AppColors.primaryPillBg(brightness),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Icon(
+        icon,
+        size: 20,
+        color: AppColors.primaryPillFg(brightness),
+      ),
     );
   }
 }

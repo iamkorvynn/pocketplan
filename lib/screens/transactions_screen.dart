@@ -4,6 +4,7 @@ import '../models/budget_transaction.dart';
 import '../models/category.dart';
 import '../models/transaction_type.dart';
 import '../services/pocket_plan_controller.dart';
+import '../theme/app_colors.dart';
 import '../utils/date_utils.dart';
 import '../utils/money_utils.dart';
 import '../widgets/empty_state_card.dart';
@@ -144,7 +145,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
             heroTag: 'transactions_add_fab',
             tooltip: 'Add transaction',
             onPressed: () => _openForm(),
-            child: const Icon(Icons.add),
+            child: const Icon(Icons.add_rounded),
           ),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
@@ -167,7 +168,21 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 },
                 decoration: InputDecoration(
                   hintText: 'Search notes, categories, or payment method',
-                  prefixIcon: const Icon(Icons.search),
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  fillColor: theme.cardTheme.color,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(999),
+                    borderSide: BorderSide(
+                      color: colors.outlineVariant.withValues(alpha: 0.65),
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(999),
+                    borderSide: BorderSide(color: colors.primary, width: 1.6),
+                  ),
                   suffixIcon: _searchQuery.isEmpty
                       ? null
                       : IconButton(
@@ -176,7 +191,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                             _searchController.clear();
                             setState(() => _searchQuery = '');
                           },
-                          icon: const Icon(Icons.close),
+                          icon: const Icon(Icons.close_rounded),
                         ),
                 ),
               ),
@@ -236,13 +251,23 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               ),
               const SizedBox(height: 12),
               if (widget.controller.monthTransactions.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
+                Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   child: Text(
                     '${filtered.length} ${filtered.length == 1 ? 'entry' : 'entries'} • In: ${MoneyUtils.formatCents(filteredIncomeCents, symbol: currency)} • Out: ${MoneyUtils.formatCents(filteredExpenseCents, symbol: currency)}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                      fontWeight: FontWeight.w600,
+                    style: AppColors.tabular(
+                      theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
@@ -297,7 +322,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         currentDateKey = dateKey;
         items.add(
           Padding(
-            padding: const EdgeInsets.only(top: 6, bottom: 6),
+            padding: const EdgeInsets.only(top: 8, bottom: 6, left: 2),
             child: Text(
               MonthDateUtils.formatShortDay(tx.date),
               style: theme.textTheme.labelMedium?.copyWith(
