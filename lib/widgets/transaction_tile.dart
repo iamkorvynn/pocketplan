@@ -33,9 +33,9 @@ class TransactionTile extends StatelessWidget {
     final bool isIncome = transaction.isIncome;
     final Color badgeColor = isIncome
         ? AppColors.incomeColor(brightness)
-        : (category?.color ?? colors.primary);
+        : (category?.color ?? AppColors.expenseColor(brightness));
     final IconData badgeIcon = isIncome
-        ? Icons.south_west_rounded
+        ? Icons.payments_outlined
         : (category?.icon ?? Icons.category_outlined);
 
     final String categoryLabel = isIncome
@@ -57,6 +57,10 @@ class TransactionTile extends StatelessWidget {
         ? '+${MoneyUtils.formatCents(transaction.amountCents, symbol: currencySymbol)}'
         : '-${MoneyUtils.formatCents(transaction.amountCents, symbol: currencySymbol)}';
 
+    final Color amountColor = isIncome
+        ? AppColors.incomeColor(brightness)
+        : AppColors.expenseColor(brightness);
+
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -68,8 +72,9 @@ class TransactionTile extends StatelessWidget {
               CategoryIconBadge(
                 icon: badgeIcon,
                 color: badgeColor,
-                size: 40,
+                size: 42,
                 iconSize: 20,
+                isCircle: true,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -99,15 +104,15 @@ class TransactionTile extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 amountText,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: isIncome
-                      ? AppColors.incomeColor(brightness)
-                      : colors.onSurface,
+                style: AppColors.tabular(
+                  theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: amountColor,
+                  ),
                 ),
               ),
               if (onDelete != null) ...<Widget>[
-                const SizedBox(width: 4),
+                const SizedBox(width: 2),
                 IconButton(
                   tooltip: 'Delete transaction',
                   onPressed: onDelete,

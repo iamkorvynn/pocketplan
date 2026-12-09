@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/budget_summary.dart';
+import '../theme/app_colors.dart';
 import '../utils/money_utils.dart';
 import 'category_icon_badge.dart';
 
@@ -46,8 +47,8 @@ class CategoryBreakdownBar extends StatelessWidget {
                   CategoryIconBadge(
                     icon: status.category.icon,
                     color: status.category.color,
-                    size: 36,
-                    iconSize: 18,
+                    size: 40,
+                    iconSize: 20,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -57,9 +58,10 @@ class CategoryBreakdownBar extends StatelessWidget {
                         Text(
                           status.category.name,
                           style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
+                        const SizedBox(height: 2),
                         Text(
                           '$countText • $shareLabel of total',
                           style: theme.textTheme.bodySmall?.copyWith(
@@ -72,14 +74,16 @@ class CategoryBreakdownBar extends StatelessWidget {
                   const SizedBox(width: 8),
                   Text(
                     amountLabel,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
+                    style: AppColors.tabular(
+                      theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                   if (onTap != null) ...<Widget>[
                     const SizedBox(width: 4),
                     Icon(
-                      Icons.chevron_right,
+                      Icons.chevron_right_rounded,
                       size: 18,
                       color: colors.onSurfaceVariant,
                     ),
@@ -91,7 +95,7 @@ class CategoryBreakdownBar extends StatelessWidget {
                 borderRadius: BorderRadius.circular(999),
                 child: LinearProgressIndicator(
                   value: share,
-                  minHeight: 7,
+                  minHeight: 8,
                   backgroundColor: colors.surfaceContainerHighest,
                   valueColor: AlwaysStoppedAnimation<Color>(
                     status.category.color,

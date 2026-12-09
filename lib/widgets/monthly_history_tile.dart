@@ -55,17 +55,17 @@ class MonthlyHistoryTile extends StatelessWidget {
                   if (isSelected)
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2,
+                        horizontal: 9,
+                        vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: colors.primary.withValues(alpha: 0.14),
+                        color: AppColors.primaryPillBg(brightness),
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
                         'Viewing',
                         style: theme.textTheme.labelSmall?.copyWith(
-                          color: colors.primary,
+                          color: AppColors.primaryPillFg(brightness),
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -82,8 +82,10 @@ class MonthlyHistoryTile extends StatelessWidget {
                         entry.incomeCents,
                         symbol: currencySymbol,
                       ),
+                      valueColor: AppColors.incomeColor(brightness),
                     ),
                   ),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: _ColMetric(
                       label: 'Spent',
@@ -91,8 +93,10 @@ class MonthlyHistoryTile extends StatelessWidget {
                         entry.spentCents,
                         symbol: currencySymbol,
                       ),
+                      valueColor: AppColors.expenseColor(brightness),
                     ),
                   ),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: _ColMetric(
                       label: 'Saved',
@@ -127,28 +131,37 @@ class _ColMetric extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(
-          label,
-          style: theme.textTheme.labelSmall?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 2),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.centerLeft,
-          child: Text(
-            value,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: valueColor,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            label,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-        ),
-      ],
+          const SizedBox(height: 2),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: AppColors.tabular(
+                theme.textTheme.bodyMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: valueColor,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

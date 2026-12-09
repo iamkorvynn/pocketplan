@@ -12,7 +12,7 @@ class MonthProgressRing extends StatelessWidget {
     required this.spentCents,
     required this.budgetCents,
     this.size = 112,
-    this.strokeWidth = 10,
+    this.strokeWidth = 11,
   });
 
   final int spentCents;
@@ -66,17 +66,20 @@ class MonthProgressRing extends StatelessWidget {
               children: <Widget>[
                 Text(
                   centerPercent,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: hasBudget && spentCents >= budgetCents
-                        ? activeColor
-                        : colors.onSurface,
+                  style: AppColors.tabular(
+                    theme.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: hasBudget && spentCents >= budgetCents
+                          ? activeColor
+                          : colors.onSurface,
+                    ),
                   ),
                 ),
                 Text(
                   caption,
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: colors.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],

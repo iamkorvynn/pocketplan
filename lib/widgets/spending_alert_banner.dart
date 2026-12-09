@@ -71,12 +71,12 @@ class _AlertCard extends StatelessWidget {
     final Color accent = isCritical
         ? AppColors.overBudgetColor(brightness)
         : AppColors.warningColor(brightness);
-    final Color bgColor = accent.withValues(
-      alpha: brightness == Brightness.dark
-          ? (isCritical ? 0.22 : 0.16)
-          : (isCritical ? 0.12 : 0.10),
-    );
-    final Color borderColor = accent.withValues(alpha: isCritical ? 0.7 : 0.5);
+    final Color bgColor = isCritical
+        ? AppColors.dangerContainerColor(brightness)
+        : AppColors.warningContainerColor(brightness);
+    final Color badgeTextColor =
+        isCritical ? Colors.white : AppColors.warningPillFg(brightness);
+    final Color borderColor = accent.withValues(alpha: isCritical ? 0.55 : 0.45);
 
     final String headline = isCritical
         ? (alerts.length == 1
@@ -93,6 +93,9 @@ class _AlertCard extends StatelessWidget {
         )
         .join(' • ');
 
+    final String pillLabel =
+        isCritical ? 'Over budget (100%+)' : 'Near limit (80%+)';
+
     return Semantics(
       container: true,
       excludeSemantics: true,
@@ -100,8 +103,10 @@ class _AlertCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(14),
+          color: bgColor.withValues(
+            alpha: brightness == Brightness.dark ? 0.6 : 0.72,
+          ),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: borderColor,
             width: isCritical ? 1.5 : 1.0,
@@ -110,28 +115,61 @@ class _AlertCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Icon(
-              isCritical ? Icons.error_outline : Icons.warning_amber_rounded,
-              color: accent,
-              size: 22,
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: accent,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                isCritical
+                    ? Icons.error_outline_rounded
+                    : Icons.warning_amber_rounded,
+                color: Colors.white,
+                size: 20,
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isCritical ? accent : bgColor,
+                      borderRadius: BorderRadius.circular(999),
+                      border: isCritical
+                          ? null
+                          : Border.all(color: accent.withValues(alpha: 0.4)),
+                    ),
+                    child: Text(
+                      pillLabel,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: badgeTextColor,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
                   Text(
                     headline,
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: accent,
+                      color: isCritical ? accent : theme.colorScheme.onSurface,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 3),
                   Text(
                     detail,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurface,
+                    style: AppColors.tabular(
+                      theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurface,
+                      ),
                     ),
                   ),
                 ],

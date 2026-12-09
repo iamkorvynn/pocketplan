@@ -12,11 +12,15 @@ class CategoryBudgetProgressTile extends StatelessWidget {
     required this.status,
     required this.currencySymbol,
     this.onTap,
+    this.onEdit,
+    this.editButtonKey,
   });
 
   final CategorySpendStatus status;
   final String currencySymbol;
   final VoidCallback? onTap;
+  final VoidCallback? onEdit;
+  final Key? editButtonKey;
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +41,7 @@ class CategoryBudgetProgressTile extends StatelessWidget {
     } else if (status.isWarning) {
       barColor = AppColors.warningColor(brightness);
     } else {
-      barColor = status.category.color;
+      barColor = colors.primary;
     }
 
     final String trailingSummary;
@@ -51,10 +55,39 @@ class CategoryBudgetProgressTile extends StatelessWidget {
       trailingSummary = '$spentText • Unlimited';
     }
 
+    final String? statusPillLabel;
+    final Color? statusPillBg;
+    final Color? statusPillFg;
+    if (!status.hasLimit) {
+      statusPillLabel = null;
+      statusPillBg = null;
+      statusPillFg = null;
+    } else if (status.isOverBudget) {
+      statusPillLabel = 'Over budget';
+      statusPillBg = AppColors.dangerContainerColor(brightness);
+      statusPillFg = AppColors.overBudgetColor(brightness);
+    } else if (status.isAtOrOverLimit) {
+      statusPillLabel = 'Limit reached';
+      statusPillBg = AppColors.dangerContainerColor(brightness);
+      statusPillFg = AppColors.overBudgetColor(brightness);
+    } else if (status.isWarning) {
+      statusPillLabel = 'Near limit';
+      statusPillBg = AppColors.warningContainerColor(brightness);
+      statusPillFg = AppColors.warningPillFg(brightness);
+    } else {
+      statusPillLabel = 'On track';
+      statusPillBg = AppColors.primaryPillBg(brightness);
+      statusPillFg = AppColors.primaryPillFg(brightness);
+    }
+
+    final Color? cardTint = status.isOverBudget
+        ? AppColors.overBudgetColor(brightness).withValues(alpha: 0.06)
+        : (status.isWarning
+            ? AppColors.warningColor(brightness).withValues(alpha: 0.05)
+            : null);
+
     return Card(
-      color: status.isOverBudget
-          ? AppColors.overBudgetColor(brightness).withValues(alpha: 0.06)
-          : null,
+      color: cardTint,
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
@@ -68,86 +101,49 @@ class CategoryBudgetProgressTile extends StatelessWidget {
                   CategoryIconBadge(
                     icon: status.category.icon,
                     color: status.category.color,
-                    size: 36,
-                    iconSize: 18,
+                    size: 40,
+                    iconSize: 20,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Row(
-                          children: <Widget>[
-                            Expanded(
-                              child: Text(
-                                status.category.name,
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                            if (status.isOverBudget)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.overBudgetColor(
-                                    brightness,
-                                  ).withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Text(
-                                  'Over budget',
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    color: AppColors.overBudgetColor(
-                                      brightness,
-                                    ),
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              )
-                            else if (status.isWarning)
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.warningColor(
-                                    brightness,
-                                  ).withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Text(
-                                  MoneyUtils.formatPercentage(
-                                    status.usageRatio!,
-                                  ),
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    color: AppColors.warningColor(brightness),
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                          ],
+                        Text(
+                          status.category.name,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                          overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 2),
                         Text(
                           trailingSummary,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: status.isAtOrOverLimit
-                                ? AppColors.overBudgetColor(brightness)
-                                : colors.onSurfaceVariant,
-                            fontWeight: status.isAtOrOverLimit
-                                ? FontWeight.w600
-                                : FontWeight.normal,
+                          style: AppColors.tabular(
+                            theme.textTheme.bodySmall?.copyWith(
+                              color: status.isAtOrOverLimit
+                                  ? AppColors.overBudgetColor(brightness)
+                                  : colors.onSurfaceVariant,
+                              fontWeight: status.isAtOrOverLimit
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
                           ),
                         ),
                       ],
                     ),
                   ),
+                  if (onEdit != null)
+                    IconButton(
+                      key: editButtonKey,
+                      tooltip: 'Edit ${status.category.name}',
+                      onPressed: onEdit,
+                      icon: Icon(
+                        Icons.edit_outlined,
+                        size: 20,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
                 ],
               ),
               if (status.hasLimit) ...<Widget>[
@@ -156,10 +152,51 @@ class CategoryBudgetProgressTile extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                   child: LinearProgressIndicator(
                     value: status.usageRatio!.clamp(0.0, 1.0),
-                    minHeight: 7,
+                    minHeight: 8.5,
                     backgroundColor: colors.surfaceContainerHighest,
                     valueColor: AlwaysStoppedAnimation<Color>(barColor),
                   ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: <Widget>[
+                    if (statusPillLabel != null &&
+                        statusPillBg != null &&
+                        statusPillFg != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: statusPillBg,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          statusPillLabel,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: statusPillFg,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      )
+                    else
+                      const SizedBox.shrink(),
+                    Text(
+                      MoneyUtils.formatPercentage(status.usageRatio!),
+                      style: AppColors.tabular(
+                        theme.textTheme.labelSmall?.copyWith(
+                          color: status.isAtOrOverLimit
+                              ? AppColors.overBudgetColor(brightness)
+                              : (status.isWarning
+                                  ? AppColors.warningColor(brightness)
+                                  : colors.primary),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ],
