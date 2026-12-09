@@ -77,5 +77,50 @@ void main() {
       expect(find.text('Health'), findsOneWidget);
       expect(find.text('Food'), findsNothing);
     });
+
+    testWidgets('shows BEST MONTH and WORST MONTH cards across multi-month history', (
+      WidgetTester tester,
+    ) async {
+      final env = await createWidgetTestController(
+        tester,
+        now: DateTime(2026, 11, 20),
+      );
+      final PocketPlanController c = env.controller;
+      final int foodId = c.categories.firstWhere((e) => e.name == 'Food').id!;
+
+      await tester.runAsync(() async {
+        await c.addTransaction(
+          BudgetTransaction(
+            type: TransactionType.expense,
+            amountCents: 20000,
+            categoryId: foodId,
+            date: DateTime(2026, 11, 10),
+            createdAtMs: 1,
+          ),
+        );
+        await c.addTransaction(
+          BudgetTransaction(
+            type: TransactionType.expense,
+            amountCents: 50000,
+            categoryId: foodId,
+            date: DateTime(2026, 10, 10),
+            createdAtMs: 2,
+          ),
+        );
+      });
+
+      await tester.pumpWidget(
+        wrapWithTestApp(StatsHistoryScreen(controller: c)),
+      );
+      await tester.pump();
+
+      await tester.drag(find.byType(ListView), const Offset(0, -300));
+      await tester.pump();
+
+      expect(find.text('BEST MONTH'), findsOneWidget);
+      expect(find.text('WORST MONTH'), findsOneWidget);
+      expect(find.text('₹200.00 spent'), findsOneWidget);
+      expect(find.text('₹500.00 spent'), findsOneWidget);
+    });
   });
 }

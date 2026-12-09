@@ -65,5 +65,36 @@ void main() {
       );
       expect(c.monthBudgets, isEmpty);
     });
+
+    testWidgets('adjusts category budget with stepper buttons and updates remaining unallocated', (
+      WidgetTester tester,
+    ) async {
+      final env = await createWidgetTestController(tester);
+      final PocketPlanController c = env.controller;
+      final int foodId = c.categories.firstWhere((e) => e.name == 'Food').id!;
+
+      await tester.pumpWidget(
+        wrapWithTestApp(MonthlyBudgetSetupScreen(controller: c)),
+      );
+      await tester.pump();
+
+      await tester.enterText(
+        find.byKey(const Key('budget_base_income_field')),
+        '500',
+      );
+      await tester.pump();
+
+      await tester.tap(find.byKey(Key('inc_budget_limit_$foodId')));
+      await tester.pump();
+      expect(find.text('Total: ₹100.00'), findsOneWidget);
+
+      await tester.tap(find.byKey(Key('inc_budget_limit_$foodId')));
+      await tester.pump();
+      expect(find.text('Total: ₹200.00'), findsOneWidget);
+
+      await tester.tap(find.byKey(Key('dec_budget_limit_$foodId')));
+      await tester.pump();
+      expect(find.text('Total: ₹100.00'), findsOneWidget);
+    });
   });
 }

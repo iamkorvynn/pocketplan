@@ -43,6 +43,22 @@ void main() {
         AppColors.incomeColor(Brightness.dark),
         isNot(AppColors.expenseColor(Brightness.dark)),
       );
+      expect(
+        AppColors.warningContainerColor(Brightness.light),
+        isNot(AppColors.dangerContainerColor(Brightness.light)),
+      );
+      expect(
+        AppColors.warningPillFg(Brightness.light),
+        isNot(AppColors.primaryPillFg(Brightness.light)),
+      );
+      expect(
+        AppColors.incomeContainerColor(Brightness.dark),
+        isNot(AppColors.expenseContainerColor(Brightness.dark)),
+      );
+      final TextStyle tabular = AppColors.tabular(const TextStyle(fontSize: 16));
+      expect(tabular.fontFeatures, const <FontFeature>[
+        FontFeature.tabularFigures(),
+      ]);
     });
   });
 }

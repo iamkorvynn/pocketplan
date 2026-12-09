@@ -34,6 +34,10 @@ void main() {
       expect(find.text('Limit: ₹250.00 • Spent ₹0.00'), findsOneWidget);
       expect(find.text('Transport'), findsOneWidget);
       expect(find.text('Unlimited • Spent ₹0.00'), findsWidgets);
+      expect(find.text('Monthly Budgets'), findsOneWidget);
+      expect(find.text('On track'), findsOneWidget);
+      expect(find.text('Near limit'), findsOneWidget);
+      expect(find.text('Over budget'), findsOneWidget);
     });
 
     testWidgets('creates a new category from CategoriesScreen AppBar button', (

@@ -73,5 +73,32 @@ void main() {
       );
       expect(find.text('₹1.5M'), findsOneWidget);
     });
+
+    testWidgets('renders budgetLimitCents pill, summary totals, and over-budget legend', (
+      WidgetTester tester,
+    ) async {
+      const List<MonthlyTrendPoint> points = <MonthlyTrendPoint>[
+        MonthlyTrendPoint(monthKey: '2026-10', spentCents: 180000, incomeCents: 0),
+        MonthlyTrendPoint(monthKey: '2026-11', spentCents: 220000, incomeCents: 0),
+      ];
+      await tester.pumpWidget(
+        wrapWithTestApp(
+          const Scaffold(
+            body: SixMonthTrendChart(
+              points: points,
+              selectedMonthKey: '2026-11',
+              currencySymbol: r'$',
+              budgetLimitCents: 200000,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text(r'$4,000.00 total'), findsOneWidget);
+      expect(find.text(r'avg $2,000.00/mo'), findsOneWidget);
+      expect(find.text(r'Limit $2K'), findsOneWidget);
+      expect(find.text('Within budget'), findsOneWidget);
+      expect(find.text('Over budget'), findsOneWidget);
+    });
   });
 }

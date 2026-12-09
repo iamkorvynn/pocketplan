@@ -66,6 +66,52 @@ void main() {
 
       expect(find.text(r'$100.00 / $100.00'), findsOneWidget);
       expect(find.text('Over budget'), findsNothing);
+      expect(find.text('Limit reached'), findsOneWidget);
+    });
+
+    testWidgets('shows On track and Near limit status pills and fires onEdit callback', (
+      WidgetTester tester,
+    ) async {
+      bool edited = false;
+      await tester.pumpWidget(
+        wrapWithTestApp(
+          Scaffold(
+            body: Column(
+              children: <Widget>[
+                CategoryBudgetProgressTile(
+                  currencySymbol: '₹',
+                  status: const CategorySpendStatus(
+                    category: food,
+                    spentCents: 4000,
+                    limitCents: 10000,
+                    transactionCount: 1,
+                  ),
+                  editButtonKey: const Key('tile_edit_food'),
+                  onEdit: () => edited = true,
+                ),
+                const CategoryBudgetProgressTile(
+                  currencySymbol: '₹',
+                  status: CategorySpendStatus(
+                    category: food,
+                    spentCents: 8800,
+                    limitCents: 10000,
+                    transactionCount: 2,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('On track'), findsOneWidget);
+      expect(find.text('Near limit'), findsOneWidget);
+      expect(find.text('40%'), findsOneWidget);
+      expect(find.text('88%'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('tile_edit_food')));
+      await tester.pump();
+      expect(edited, isTrue);
     });
   });
 }

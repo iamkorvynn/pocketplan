@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pocketplan/models/budget_transaction.dart';
 import 'package:pocketplan/models/payment_method.dart';
 import 'package:pocketplan/models/transaction_type.dart';
+import 'package:pocketplan/theme/app_colors.dart';
 import 'package:pocketplan/widgets/transaction_tile.dart';
 
 import '../helpers/test_app_harness.dart';
@@ -64,6 +65,8 @@ void main() {
 
       expect(find.text('Other'), findsOneWidget);
       expect(find.text('29 Nov 2026'), findsOneWidget);
+      final Text expenseAmount = tester.widget<Text>(find.text('-₹99.00'));
+      expect(expenseAmount.style?.color, AppColors.expenseColor(Brightness.light));
     });
   });
 }

@@ -37,6 +37,7 @@ void main() {
       expect(find.text(r'of $1,500.00 income'), findsOneWidget);
       expect(find.text('20%'), findsOneWidget);
       expect(find.text('Edit monthly budget'), findsNothing);
+      expect(find.text('This Month'), findsOneWidget);
     });
   });
 }
